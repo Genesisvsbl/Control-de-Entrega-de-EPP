@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Entrega de EPP</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  color-scheme: light;
+  --plane:#f4f6fb;
+  --surface:#ffffff;
+  --surface-2:#f9fafd;
+  --line:#e4e8f2;
+  --line-strong:#d3d9e8;
+  --ink:#0d1526;
+  --ink-2:#54607a;
+  --ink-3:#8a93a8;
+  --brand:#1f5fd0;
+  --brand-2:#2a78d6;
+  --brand-ink:#0d366b;
+  --brand-050:#eef4fe;
+  --brand-100:#dbe8fc;
+  --s1:#2a78d6;--s2:#1baf7a;--s3:#eda100;--s4:#e87ba4;--s5:#4a3aa7;--s6:#eb6834;
+  --good:#0ca30c;
+  --radius:14px;
+  --shadow:0 1px 2px rgba(13,21,38,.04),0 8px 30px rgba(13,21,38,.06);
+  --shadow-lg:0 4px 12px rgba(13,21,38,.06),0 24px 60px rgba(13,21,38,.10);
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+html[data-theme="dark"]{
+  color-scheme: dark;
+  --plane:#0b0f18;
+  --surface:#121826;
+  --surface-2:#0f1421;
+  --line:#212a3d;
+  --line-strong:#2c374d;
+  --ink:#f2f5fb;
+  --ink-2:#a9b3c9;
+  --ink-3:#6c7690;
+  --brand:#3987e5;
+  --brand-2:#3987e5;
+  --brand-ink:#9cc2f5;
+  --brand-050:#14213a;
+  --brand-100:#17294b;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 30px rgba(0,0,0,.35);
+  --shadow-lg:0 4px 12px rgba(0,0,0,.35),0 24px 60px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--plane);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit}
+
+/* ===== geometric bg accent ===== */
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:52px 52px;mask-image:radial-gradient(ellipse 80% 60% at 80% 0%,#000 0%,transparent 70%)}
+
+/* ===== top bar ===== */
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--surface) 88%,transparent);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1200px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand-ink));
+  display:grid;place-items:center;flex-shrink:0;box-shadow:0 4px 14px rgba(31,95,208,.35);position:relative;overflow:hidden}
+.logo svg{width:22px;height:22px}
+.brand-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand-txt b{font-size:14.5px;letter-spacing:-.2px;white-space:nowrap}
+.brand-txt span{font-size:11px;color:var(--ink-3);letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.nav{display:flex;gap:4px;margin-left:8px;background:var(--surface-2);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.nav button{padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:7px;transition:.18s}
+.nav button svg{width:15px;height:15px}
+.nav button.active{background:var(--surface);color:var(--brand);box-shadow:var(--shadow)}
+html[data-theme="dark"] .nav button.active{background:var(--brand-050);color:var(--brand-ink)}
+.spacer{flex:1}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--ink-2);border:1px solid var(--line);background:var(--surface)}
+.icon-btn:hover{color:var(--brand);border-color:var(--brand-100)}
+.icon-btn svg{width:18px;height:18px}
+
+.wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:34px 24px 80px}
+.view{display:none;animation:fade .4s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.page-head{margin-bottom:26px}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--brand);display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--brand);border-radius:2px}
+.page-head h1{font-size:29px;letter-spacing:-.9px;margin-top:10px;font-weight:800}
+.page-head p{color:var(--ink-2);font-size:14.5px;margin-top:6px;max-width:620px}
+
+/* ===== form card ===== */
+.grid-form{display:grid;grid-template-columns:1.35fr .9fr;gap:22px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-pad{padding:26px}
+.card-head{display:flex;align-items:center;gap:12px;padding:20px 26px;border-bottom:1px solid var(--line)}
+.card-head .k{width:34px;height:34px;border-radius:9px;background:var(--brand-050);color:var(--brand);display:grid;place-items:center}
+.card-head .k svg{width:18px;height:18px}
+.card-head h2{font-size:16px;font-weight:700;letter-spacing:-.2px}
+.card-head small{display:block;color:var(--ink-3);font-size:12px;font-weight:500;letter-spacing:0}
+
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field.full{grid-column:1/-1}
+label{font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--ink-2);text-transform:uppercase;display:flex;align-items:center;gap:6px}
+label .req{color:var(--s6);font-size:13px}
+.control{position:relative}
+.control .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
+.control .ic svg{width:16px;height:16px;display:block}
+input,select{width:100%;padding:12px 14px 12px 38px;font-size:14px;color:var(--ink);background:var(--surface-2);
+  border:1.5px solid var(--line);border-radius:10px;transition:.16s;outline:none;font-weight:500}
+input::placeholder{color:var(--ink-3);text-transform:none;letter-spacing:0;font-weight:400}
+input:focus,select:focus{border-color:var(--brand-2);background:var(--surface);box-shadow:0 0 0 4px var(--brand-050)}
+select{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a93a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
+.up{text-transform:uppercase}
+input[readonly]{cursor:not-allowed;background:var(--brand-050);border-color:var(--brand-100);color:var(--brand-ink);font-weight:700;letter-spacing:.02em}
+input[readonly]:focus{box-shadow:none}
+.lock-tag{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:5px;
+  font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--brand);text-transform:uppercase}
+.lock-tag svg{width:12px;height:12px}
+.hint{font-size:11px;color:var(--ink-3);letter-spacing:0;text-transform:none;font-weight:500}
+
+/* ===== repetidor EPP ===== */
+.subhead{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:26px;padding-top:22px;border-top:1px dashed var(--line-strong);flex-wrap:wrap}
+.sh-left{display:flex;align-items:center;gap:12px}
+.sh-k{width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--s2) 13%,transparent);color:var(--s2);display:grid;place-items:center;flex-shrink:0}
+.sh-k svg{width:18px;height:18px}
+.subhead h3{font-size:15px;font-weight:700;letter-spacing:-.2px}
+.subhead small{display:block;color:var(--ink-3);font-size:12px;font-weight:500}
+.btn-add{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;
+  color:var(--brand);background:var(--brand-050);border:1.5px solid var(--brand-100);transition:.16s;letter-spacing:.01em}
+.btn-add:hover{background:var(--brand);color:#fff;border-color:var(--brand);transform:translateY(-1px);box-shadow:0 6px 16px rgba(31,95,208,.3)}
+.btn-add svg{width:16px;height:16px}
+.epp-list{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.epp-item{display:grid;grid-template-columns:34px 150px 1fr 96px 40px;align-items:end;gap:12px;padding:14px;border:1.5px solid var(--line);
+  border-radius:12px;background:var(--surface-2);animation:fade .3s ease}
+.epp-item .num{width:30px;height:30px;border-radius:8px;background:var(--brand);color:#fff;display:grid;place-items:center;
+  font-size:13px;font-weight:800;margin-bottom:2px}
+.epp-item .mini{display:flex;flex-direction:column;gap:6px}
+.epp-item .mini label{font-size:10.5px;letter-spacing:.04em}
+.epp-item input{padding:10px 12px;font-size:13.5px}
+.epp-item .del{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:var(--ink-3);
+  border:1.5px solid var(--line);background:var(--surface);transition:.15s}
+.epp-item .del:hover{color:#fff;background:var(--s6);border-color:var(--s6)}
+.epp-item .del svg{width:16px;height:16px}
+.epp-item.single .del{opacity:.35;pointer-events:none}
+@media(max-width:640px){
+  .epp-item{grid-template-columns:1fr 1fr;grid-auto-rows:auto}
+  .epp-item .num{grid-column:1/-1}
+  .epp-item .mini.desc{grid-column:1/-1}
+  .epp-item .del{grid-column:2;justify-self:end}
+}
+.form-foot{display:flex;align-items:center;gap:14px;padding:20px 26px;border-top:1px solid var(--line);background:var(--surface-2);border-radius:0 0 var(--radius) var(--radius);flex-wrap:wrap}
+.btn{padding:12px 22px;border-radius:10px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:9px;transition:.18s;letter-spacing:.01em}
+.btn svg{width:17px;height:17px}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:0 6px 18px rgba(31,95,208,.32)}
+.btn-primary:hover{background:var(--brand-ink);transform:translateY(-1px);box-shadow:0 10px 24px rgba(31,95,208,.4)}
+.btn-ghost{color:var(--ink-2);border:1.5px solid var(--line);background:var(--surface)}
+.btn-ghost:hover{border-color:var(--line-strong);color:var(--ink)}
+.foot-note{margin-left:auto;font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:7px}
+.foot-note b{color:var(--brand);font-weight:800}
+
+/* side panel on form */
+.side{display:flex;flex-direction:column;gap:22px;position:sticky;top:88px}
+.mini-stat{padding:22px 24px;border-radius:var(--radius);background:linear-gradient(150deg,var(--brand),var(--brand-ink));color:#fff;box-shadow:0 12px 30px rgba(31,95,208,.32);position:relative;overflow:hidden}
+.mini-stat::after{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.09)}
+.mini-stat .lab{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:600}
+.mini-stat .val{font-size:42px;font-weight:800;letter-spacing:-1.5px;margin-top:6px;line-height:1}
+.mini-stat .sub{font-size:12.5px;opacity:.85;margin-top:6px;position:relative}
+.recent h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);padding:0 4px 12px;font-weight:700}
+.recent-list{display:flex;flex-direction:column;gap:9px;max-height:340px;overflow:auto}
+.rec{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);transition:.15s}
+.rec:hover{border-color:var(--brand-100);background:var(--surface)}
+.rec .dot{width:9px;height:9px;border-radius:50%;background:var(--s2);flex-shrink:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--s2) 22%,transparent)}
+.rec .body{min-width:0;flex:1}
+.rec .t{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .m{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .q{font-size:12px;font-weight:800;color:var(--brand);background:var(--brand-050);padding:3px 9px;border-radius:7px;flex-shrink:0}
+
+/* ===== dashboard ===== */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:22px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.kpi .ico{width:40px;height:40px;border-radius:11px;display:grid;place-items:center}
+.kpi .ico svg{width:20px;height:20px}
+.kpi .lab{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.kpi .val{font-size:36px;font-weight:800;letter-spacing:-1.4px;line-height:1;font-variant-numeric:tabular-nums}
+.kpi .foot{font-size:12px;color:var(--ink-3);margin-top:9px;display:flex;align-items:center;gap:6px}
+.kpi .chip{font-size:11px;font-weight:700;color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent);padding:2px 8px;border-radius:20px}
+.i-blue{background:var(--brand-050);color:var(--brand)}
+.i-green{background:color-mix(in srgb,var(--s2) 14%,transparent);color:var(--s2)}
+.i-amber{background:color-mix(in srgb,var(--s3) 16%,transparent);color:#b57b00}
+.i-violet{background:color-mix(in srgb,var(--s5) 14%,transparent);color:var(--s5)}
+
+.charts{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-bottom:22px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 4px}
+.panel-head h3{font-size:15.5px;font-weight:700;letter-spacing:-.2px}
+.panel-head p{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:14px 24px 0}
+.legend span{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2);font-weight:600}
+.legend i{width:10px;height:10px;border-radius:3px}
+.panel-body{padding:18px 24px 26px}
+
+/* bar chart */
+.bars{display:flex;flex-direction:column;gap:16px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 52px;align-items:center;gap:14px}
+.bar-row .nm{font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:.02em}
+.track{height:12px;background:var(--surface-2);border-radius:6px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.fill{height:100%;border-radius:6px 3px 3px 6px;background:var(--brand);width:0;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.bar-row .vv{font-size:13px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+
+/* donut */
+.donut-wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:center}
+.donut{position:relative;width:180px;height:180px;flex-shrink:0}
+.donut svg{transform:rotate(-90deg)}
+.donut .center{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.donut .center b{font-size:32px;font-weight:800;letter-spacing:-1px;display:block;line-height:1}
+.donut .center small{font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+.donut-legend{display:flex;flex-direction:column;gap:11px;min-width:150px}
+.dl{display:flex;align-items:center;gap:10px;font-size:13px}
+.dl i{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+.dl .dn{font-weight:600;color:var(--ink);text-transform:uppercase;font-size:12px;letter-spacing:.02em;flex:1}
+.dl .dv{font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums}
+
+/* table */
+.tbl-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:12px}
+.tbl-head h3{font-size:15.5px;font-weight:700}
+.th-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn-export{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;font-size:13px;font-weight:700;
+  color:#fff;background:var(--s2);border:1.5px solid var(--s2);transition:.16s;letter-spacing:.01em;white-space:nowrap}
+.btn-export:hover{background:#149a6b;border-color:#149a6b;transform:translateY(-1px);box-shadow:0 6px 16px rgba(27,175,122,.32)}
+.btn-export svg{width:16px;height:16px}
+.search{position:relative;min-width:240px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink-3)}
+.search input{padding:9px 12px 9px 34px;font-size:13px}
+.tbl-scroll{overflow:auto;max-height:520px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;background:var(--surface-2);text-align:left;padding:12px 16px;font-size:11px;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
+tbody td{padding:13px 16px;border-bottom:1px solid var(--line);color:var(--ink-2);white-space:nowrap;font-weight:500}
+tbody tr{transition:.12s}
+tbody tr:hover{background:var(--brand-050)}
+tbody tr.isnew{animation:flashrow 2.4s ease}
+@keyframes flashrow{0%,18%{background:color-mix(in srgb,var(--s2) 20%,transparent)}100%{background:transparent}}
+td .code{font-family:ui-monospace,monospace;font-size:12px;color:var(--brand);font-weight:700}
+td .name{color:var(--ink);font-weight:700}
+.badge{display:inline-flex;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.02em}
+.badge.env{background:var(--brand-050);color:var(--brand)}
+.badge.ela{background:color-mix(in srgb,var(--s2) 14%,transparent);color:var(--s2)}
+.badge.otr{background:color-mix(in srgb,var(--s5) 12%,transparent);color:var(--s5)}
+.cell-date{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+
+/* toast */
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(120%);z-index:80;
+  background:var(--ink);color:var(--surface);padding:14px 22px;border-radius:12px;display:flex;align-items:center;gap:12px;
+  box-shadow:var(--shadow-lg);font-size:14px;font-weight:600;transition:.4s cubic-bezier(.2,.8,.2,1)}
+html[data-theme="dark"] .toast{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast .tk{width:30px;height:30px;border-radius:8px;background:var(--good);display:grid;place-items:center;flex-shrink:0}
+.toast .tk svg{width:17px;height:17px;color:#fff}
+.toast-act{margin-left:6px;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:800;color:#fff;
+  background:var(--brand);letter-spacing:.02em;transition:.15s}
+.toast-act:hover{background:var(--brand-2)}
+
+/* edit banner */
+.edit-banner{display:none;align-items:center;gap:11px;padding:12px 16px;margin-bottom:22px;border-radius:11px;
+  background:color-mix(in srgb,var(--s3) 14%,transparent);border:1.5px solid color-mix(in srgb,var(--s3) 32%,transparent);
+  color:#8a5b00;font-size:13.5px;font-weight:700}
+html[data-theme="dark"] .edit-banner{color:#f2c14e}
+.edit-banner.on{display:flex}
+.eb-ico{width:28px;height:28px;border-radius:8px;background:var(--s3);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.eb-ico svg{width:15px;height:15px}
+.eb-cancel{margin-left:auto;padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:700;color:var(--ink-2);
+  background:var(--surface);border:1.5px solid var(--line)}
+.eb-cancel:hover{color:var(--ink);border-color:var(--line-strong)}
+
+/* acciones tabla */
+.row-act{display:flex;gap:7px;justify-content:flex-end}
+.act{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--ink-3);
+  border:1.5px solid var(--line);background:var(--surface);transition:.14s}
+.act svg{width:15px;height:15px}
+.act.edit:hover{color:var(--brand);border-color:var(--brand-100);background:var(--brand-050)}
+.act.del:hover{color:#fff;background:var(--s6);border-color:var(--s6)}
+
+.empty{text-align:center;padding:60px 20px;color:var(--ink-3)}
+.empty svg{width:44px;height:44px;margin-bottom:14px;opacity:.5}
+
+@media(max-width:980px){
+  .grid-form{grid-template-columns:1fr}
+  .side{position:static}
+  .charts{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr 1fr}
+  .nav button span{display:none}
+  .brand-txt span{display:none}
+}
+@media(max-width:560px){
+  .fields{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr}
+  .bar-row{grid-template-columns:110px 1fr 44px}
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <div class="brand-txt">
+        <b>Control de Entrega de EPP</b>
+        <span>Seguridad Industrial</span>
+      </div>
+    </div>
+    <nav class="nav">
+      <button id="navReg" class="active" onclick="show('reg')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>Registro</span>
+      </button>
+      <button id="navDash" onclick="show('dash')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        <span>Panel</span>
+      </button>
+    </nav>
+    <div class="spacer"></div>
+    <button class="icon-btn" onclick="toggleTheme()" title="Cambiar tema" id="themeBtn">
+      <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================= REGISTRO ================= -->
+<section id="reg" class="view on">
+  <div class="page-head">
+    <div class="eyebrow">Nuevo registro</div>
+    <h1>Registrar entrega de EPP</h1>
+    <p>Complete los datos del elemento de protección personal entregado. La información se guarda en mayúsculas y actualiza el panel de indicadores en tiempo real.</p>
+  </div>
+
+  <div class="grid-form">
+    <div class="card">
+      <div class="card-head">
+        <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg></div>
+        <div><h2>Datos de la entrega<small>Todos los campos en mayúscula · Fecha automática</small></h2></div>
+      </div>
+      <form id="form" class="card-pad" autocomplete="off">
+        <div class="edit-banner" id="editBanner">
+          <span class="eb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+          <span>Editando una entrega existente</span>
+          <button type="button" class="eb-cancel" onclick="cancelEdit()">Cancelar</button>
+        </div>
+        <div class="fields">
+          <div class="field">
+            <label>Fecha de entrega <span class="lock-mini"></span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+              <input id="fFecha" type="text" readonly>
+              <span class="lock-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Bloqueada</span>
+            </div>
+            <span class="hint">Se asigna automáticamente la fecha de hoy.</span>
+          </div>
+
+          <div class="field">
+            <label>N° de reserva <span class="req">*</span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v6H4zM4 14h16v6H4z"/><path d="M8 4v6M16 14v6"/></svg></span>
+              <input id="fReserva" class="up" type="text" placeholder="187547977" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Gerencia <span class="req">*</span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M9 17h.01M15 17h.01"/></svg></span>
+              <select id="fGer" required>
+                <option value="" disabled selected>Seleccionar…</option>
+                <option value="ENVASADO">ENVASADO</option>
+                <option value="ELABORACIÓN">ELABORACIÓN</option>
+                <option value="ALMACÉN">ALMACÉN</option>
+                <option value="MANTENIMIENTO">MANTENIMIENTO</option>
+                <option value="ADMINISTRACIÓN">ADMINISTRACIÓN</option>
+                <option value="__otra">OTRA…</option>
+              </select>
+            </div>
+            <input id="fGerOtra" class="up" type="text" placeholder="ESCRIBA LA GERENCIA" style="display:none;padding-left:14px">
+          </div>
+
+          <div class="field">
+            <label>Nombre y apellido <span class="req">*</span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+              <input id="fNombre" class="up" type="text" placeholder="JUAN DAVID CAYÓN" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Cédula <span class="req">*</span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 15h4M15 15h2M7 9h.01"/><circle cx="8" cy="11" r="1.6"/></svg></span>
+              <input id="fCedula" type="text" inputmode="numeric" placeholder="1001821105" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Líder responsable <span class="req">*</span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+              <input id="fLider" class="up" type="text" placeholder="ANDREA ORTEGA" required>
+            </div>
+          </div>
+        </div>
+
+        <div class="subhead">
+          <div class="sh-left">
+            <span class="sh-k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg></span>
+            <div><h3>Elementos EPP entregados</h3><small>Agregue uno o varios elementos para esta persona</small></div>
+          </div>
+          <button type="button" class="btn-add" id="btnAddEpp" onclick="addEpp()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Agregar EPP
+          </button>
+        </div>
+        <div class="epp-list" id="eppList"></div>
+      </form>
+      <div class="form-foot">
+        <button class="btn btn-primary" id="btnSubmit" onclick="submitForm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          Registrar entrega
+        </button>
+        <button class="btn btn-ghost" onclick="clearForm()">Limpiar</button>
+        <span class="foot-note">Actualiza el panel <b id="footCount">0</b> registros</span>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="mini-stat">
+        <div class="lab">Entregas registradas</div>
+        <div class="val" id="msTotal">0</div>
+        <div class="sub" id="msUnits">0 unidades entregadas</div>
+      </div>
+      <div class="recent card card-pad">
+        <h3>Últimas entregas</h3>
+        <div class="recent-list" id="recentList"></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= PANEL ================= -->
+<section id="dash" class="view">
+  <div class="page-head">
+    <div class="eyebrow">Panel premium · Tiempo real</div>
+    <h1>Indicadores de entrega de EPP</h1>
+    <p>Visualización ejecutiva de la dotación entregada. Cada nuevo registro actualiza automáticamente los indicadores y gráficos.</p>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="top"><span class="lab">Entregas</span><span class="ico i-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span></div>
+      <div class="val" id="kEntregas">0</div>
+      <div class="foot"><span class="chip" id="kEntregasToday">+0 hoy</span> registros totales</div>
+    </div>
+    <div class="kpi">
+      <div class="top"><span class="lab">Unidades</span><span class="ico i-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg></span></div>
+      <div class="val" id="kUnidades">0</div>
+      <div class="foot">total de elementos entregados</div>
+    </div>
+    <div class="kpi">
+      <div class="top"><span class="lab">Gerencias</span><span class="ico i-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M10 21v-4h4v4"/></svg></span></div>
+      <div class="val" id="kGerencias">0</div>
+      <div class="foot">áreas con dotación</div>
+    </div>
+    <div class="kpi">
+      <div class="top"><span class="lab">Colaboradores</span><span class="ico i-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span></div>
+      <div class="val" id="kPersonas">0</div>
+      <div class="foot">personas dotadas</div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h3>EPP entregados por gerencia</h3><p>Unidades acumuladas por área</p></div>
+      </div>
+      <div class="panel-body"><div class="bars" id="barsGer"></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><h3>Distribución</h3><p>Participación por gerencia</p></div></div>
+      <div class="panel-body">
+        <div class="donut-wrap">
+          <div class="donut">
+            <svg width="180" height="180" viewBox="0 0 180 180"><g id="donutG"></g></svg>
+            <div class="center"><b id="donutTotal">0</b><small>Unidades</small></div>
+          </div>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="panel">
+      <div class="panel-head"><div><h3>EPP más entregados</h3><p>Top elementos por descripción</p></div></div>
+      <div class="panel-body"><div class="bars" id="barsEpp"></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><h3>Líderes responsables</h3><p>Entregas gestionadas por líder</p></div></div>
+      <div class="panel-body"><div class="bars" id="barsLider"></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="tbl-head">
+      <h3>Detalle de entregas</h3>
+      <div class="th-tools">
+      <button class="btn-export" onclick="exportExcel()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 15 3 3 3-3M12 12v6"/></svg>
+        Exportar a Excel
+      </button>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="tblSearch" type="text" placeholder="Buscar por nombre, código, gerencia…" oninput="renderTable()">
+      </div>
+      </div>
+    </div>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr>
+          <th>Fecha</th><th>N° Reserva</th><th>Código</th><th>Descripción</th><th>Cant.</th><th>Gerencia</th><th>Nombre y apellido</th><th>Cédula</th><th>Líder</th><th style="text-align:right">Acciones</th>
+        </tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="toast" id="toast">
+  <div class="tk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+  <span id="toastMsg">Entrega registrada</span>
+  <button id="toastAct" class="toast-act" style="display:none"></button>
+</div>
+
+<script>
+/* ---------- estado ---------- */
+const PALETTE=['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)'];
+const MESES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+function hoyStr(){const d=new Date();return `${String(d.getDate()).padStart(2,'0')} ${MESES[d.getMonth()]} ${d.getFullYear()}`;}
+const TODAY=hoyStr();
+
+let data=[
+ {f:TODAY,r:'187262493',c:'2108367',d:'CAJA DE TAPONES',q:100,g:'ENVASADO',n:'ALEXANDER CONRADO MADRID',ced:'1007174057',l:'WILIAM CASALLA'},
+ {f:TODAY,r:'187376276',c:'2112918',d:'GORRA',q:1,g:'ELABORACIÓN',n:'JUAN DAVID CAYÓN GUERRA',ced:'1001821105',l:'ANDREA ORTEGA'},
+ {f:TODAY,r:'187376279',c:'2112918',d:'CASCO GORRA',q:1,g:'ELABORACIÓN',n:'ISAI DE JESÚS GALEANO SALAZAR',ced:'1002130165',l:'ANDREA ORTEGA'},
+ {f:TODAY,r:'187376114',c:'2209906',d:'GUANTES ANTICORTE',q:1,g:'ELABORACIÓN',n:'YEISON OLASCOAGA',ced:'1129516482',l:'ANDREA ORTEGA'},
+ {f:TODAY,r:'187376178',c:'2112918',d:'GORRA DE SEGURIDAD',q:1,g:'ENVASADO',n:'JORGE MEJÍA',ced:'8499042',l:'JORGE MEJÍA'},
+ {f:TODAY,r:'187289831',c:'2106061',d:'MANGA ANTICORTE',q:1,g:'ENVASADO',n:'OMEL DAVID CALDERIN',ced:'72297375',l:'KEVIN BOVEA'},
+ {f:TODAY,r:'187289831',c:'2102178',d:'GUANTE NITRILO',q:1,g:'ENVASADO',n:'OMEL CALDERIN',ced:'72297375',l:'KEVIN BOVEA'},
+ {f:TODAY,r:'187289831',c:'2100044',d:'PETO CARNAZA',q:1,g:'ENVASADO',n:'OMEL CALDERIN',ced:'72297375',l:'KEVIN BOVEA'},
+ {f:TODAY,r:'187376177',c:'2112918',d:'GORRA CON CASQUETE VENTILADO',q:1,g:'ENVASADO',n:'MARLON MAURICIO MORALES MARTÍNEZ',ced:'1140853637',l:'JORGE MEJÍA'},
+ {f:TODAY,r:'187289832',c:'2113505',d:'GUANTE ANTICORTE',q:1,g:'ENVASADO',n:'JAN CARLOS BARROS',ced:'1045739958',l:'KEVIN BOVEA'},
+ {f:TODAY,r:'187289832',c:'2106061',d:'MANGA ANTICORTE',q:1,g:'ENVASADO',n:'JAN CARLOS BARROS',ced:'1045739958',l:'KEVIN BOVEA'},
+ {f:TODAY,r:'187289832',c:'2102278',d:'GUANTE NITRILO',q:1,g:'ENVASADO',n:'JAN CARLOS BARROS',ced:'1045739958',l:'KEVIN BOVEA'},
+ {f:TODAY,r:'187289832',c:'2100044',d:'PETO CARNAZA',q:1,g:'ENVASADO',n:'JAN CARLOS BARROS',ced:'1045739958',l:'KEVIN BOVEA'},
+ {f:TODAY,r:'187377341',c:'2103963',d:'GAFAS DE SEGURIDAD',q:1,g:'ENVASADO',n:'DAIRON VENGOECHEA',ced:'1129579221',l:'WILLIAM CASALLAS'},
+ {f:TODAY,r:'186946128',c:'2113505',d:'GUANTES ANTICORTE',q:1,g:'ENVASADO',n:'DAIRON VENGOECHEA',ced:'1129579221',l:'WILLIAM CASALLAS'},
+ {f:TODAY,r:'187399119',c:'2109441',d:'GUANTES DE IMPACTO',q:1,g:'ENVASADO',n:'ENDRIS JOSÉ LEÓN HERNÁNDEZ',ced:'1034290516',l:'ANGEL MOSQUERA'},
+ {f:TODAY,r:'187456610',c:'2113505',d:'GUANTE ANTICORTE',q:1,g:'ENVASADO',n:'DANNY MENDOZA',ced:'1001942344',l:'KATERINE'},
+ {f:TODAY,r:'187456461',c:'2113505',d:'GUANTE',q:1,g:'ENVASADO',n:'WILLIAM CASALLAS',ced:'1002022744',l:'BRAYAN SOLANO'},
+ {f:TODAY,r:'187456724',c:'2113505',d:'GUANTES ANTICORTE',q:1,g:'ENVASADO',n:'LUIS DE MOYA',ced:'72436426',l:'WILLIAM CASALLAS'},
+ {f:TODAY,r:'187547977',c:'2112918',d:'GORRA CON CASQUETE',q:1,g:'ENVASADO',n:'LUIS DE LA HOZ',ced:'1143171355',l:'LORENA STEFANELL'},
+];
+let newCount=0;
+let idSeq=0;
+data.forEach(r=>r.id=++idSeq);
+let editId=null;
+
+/* ---------- navegación ---------- */
+function show(v){
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('on'));
+  document.getElementById(v).classList.add('on');
+  document.getElementById('navReg').classList.toggle('active',v==='reg');
+  document.getElementById('navDash').classList.toggle('active',v==='dash');
+  if(v==='dash')renderDash();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toggleTheme(){
+  const h=document.documentElement;
+  h.setAttribute('data-theme',h.getAttribute('data-theme')==='dark'?'light':'dark');
+}
+
+/* ---------- formulario ---------- */
+document.getElementById('fFecha').value=TODAY;
+/* mayúsculas automáticas (delegado, cubre filas dinámicas) */
+document.addEventListener('input',e=>{
+  if(e.target.classList&&e.target.classList.contains('up')){
+    const el=e.target,p=el.selectionStart;el.value=el.value.toUpperCase();try{el.setSelectionRange(p,p)}catch(x){}
+  }
+});
+document.getElementById('fGer').addEventListener('change',function(){
+  const o=document.getElementById('fGerOtra');
+  if(this.value==='__otra'){o.style.display='block';o.focus();}else{o.style.display='none';}
+});
+
+/* ---------- repetidor de EPP ---------- */
+let eppSeq=0;
+function addEpp(code='',desc='',qty=1){
+  eppSeq++;
+  const div=document.createElement('div');
+  div.className='epp-item';
+  div.dataset.id=eppSeq;
+  div.innerHTML=`
+    <div class="num"></div>
+    <div class="mini">
+      <label>Código EPP <span class="req">*</span></label>
+      <input class="up epp-c" type="text" placeholder="2112918" value="${code}">
+    </div>
+    <div class="mini desc">
+      <label>Descripción <span class="req">*</span></label>
+      <input class="up epp-d" type="text" placeholder="GUANTE ANTICORTE" value="${desc}">
+    </div>
+    <div class="mini">
+      <label>Cantidad <span class="req">*</span></label>
+      <input class="epp-q" type="number" min="1" step="1" value="${qty}">
+    </div>
+    <button type="button" class="del" title="Quitar" onclick="removeEpp(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+    </button>`;
+  document.getElementById('eppList').appendChild(div);
+  renumberEpp();
+  return div;
+}
+function removeEpp(btn){
+  const list=document.getElementById('eppList');
+  if(list.children.length<=1)return;
+  btn.closest('.epp-item').remove();
+  renumberEpp();
+}
+function renumberEpp(){
+  const items=[...document.querySelectorAll('.epp-item')];
+  items.forEach((it,i)=>it.querySelector('.num').textContent=i+1);
+  items.forEach(it=>it.classList.toggle('single',items.length===1));
+}
+
+function clearForm(){
+  ['fReserva','fNombre','fCedula','fLider','fGerOtra'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('fGer').value='';
+  document.getElementById('fGerOtra').style.display='none';
+  document.getElementById('eppList').innerHTML='';
+  addEpp();
+}
+function submitForm(){
+  const g0=document.getElementById('fGer').value;
+  const ger=g0==='__otra'?document.getElementById('fGerOtra').value.trim().toUpperCase():g0;
+  const base={
+    r:document.getElementById('fReserva').value.trim().toUpperCase(),
+    g:ger,
+    n:document.getElementById('fNombre').value.trim().toUpperCase(),
+    ced:document.getElementById('fCedula').value.trim(),
+    l:document.getElementById('fLider').value.trim().toUpperCase()
+  };
+  if(!base.r||!ger||!base.n||!base.ced||!base.l){
+    toast('Complete los datos de la entrega','warn');return;
+  }
+  const items=[...document.querySelectorAll('.epp-item')].map(it=>({
+    c:it.querySelector('.epp-c').value.trim().toUpperCase(),
+    d:it.querySelector('.epp-d').value.trim().toUpperCase(),
+    q:parseInt(it.querySelector('.epp-q').value)||1
+  }));
+  const valid=items.filter(x=>x.c&&x.d);
+  if(!valid.length){toast('Agregue al menos un EPP con código y descripción','warn');return;}
+  if(valid.length!==items.length){toast('Complete código y descripción de cada EPP','warn');return;}
+
+  if(editId!==null){
+    const rec=data.find(r=>r.id===editId);
+    if(rec){Object.assign(rec,base,{f:rec.f,c:valid[0].c,d:valid[0].d,q:valid[0].q});}
+    const wasEdit=editId;editId=null;
+    cancelEdit(true);
+    renderSide();if(document.getElementById('dash').classList.contains('on'))renderDash();
+    toast('Entrega actualizada · Panel actualizado');
+    return;
+  }
+
+  valid.forEach(x=>data.unshift({id:++idSeq,f:TODAY,...base,c:x.c,d:x.d,q:x.q,_new:true}));
+  newCount+=valid.length;
+  clearForm();
+  renderSide();
+  toast(valid.length>1?`${valid.length} EPP registrados · Panel actualizado`:'Entrega registrada · Panel actualizado');
+}
+
+/* ---------- editar / borrar ---------- */
+function editRec(id){
+  const r=data.find(x=>x.id===id);if(!r)return;
+  editId=id;
+  document.getElementById('fReserva').value=r.r;
+  document.getElementById('fNombre').value=r.n;
+  document.getElementById('fCedula').value=r.ced;
+  document.getElementById('fLider').value=r.l;
+  const sel=document.getElementById('fGer'),oth=document.getElementById('fGerOtra');
+  const known=[...sel.options].some(o=>o.value===r.g);
+  if(known){sel.value=r.g;oth.style.display='none';oth.value='';}
+  else{sel.value='__otra';oth.style.display='block';oth.value=r.g;}
+  document.getElementById('eppList').innerHTML='';
+  addEpp(r.c,r.d,r.q);
+  document.getElementById('editBanner').classList.add('on');
+  document.getElementById('btnAddEpp').style.display='none';
+  document.getElementById('btnSubmit').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg> Guardar cambios';
+  show('reg');
+}
+function cancelEdit(keepReg){
+  editId=null;
+  document.getElementById('editBanner').classList.remove('on');
+  document.getElementById('btnAddEpp').style.display='';
+  document.getElementById('btnSubmit').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Registrar entrega';
+  clearForm();
+}
+function delRec(id){
+  const idx=data.findIndex(x=>x.id===id);if(idx<0)return;
+  const removed=data[idx];
+  data.splice(idx,1);
+  if(editId===id)cancelEdit();
+  renderSide();if(document.getElementById('dash').classList.contains('on'))renderDash();
+  toast('Entrega eliminada','del','Deshacer',()=>{
+    data.splice(idx,0,removed);
+    renderSide();if(document.getElementById('dash').classList.contains('on'))renderDash();
+  });
+}
+addEpp();
+
+/* ---------- toast ---------- */
+let tt;
+function toast(msg,type,actLabel,actFn){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.querySelector('.tk').style.background=type==='warn'?'var(--s3)':type==='del'?'var(--s6)':'var(--good)';
+  const ab=document.getElementById('toastAct');
+  if(actLabel){ab.textContent=actLabel;ab.style.display='';ab.onclick=()=>{actFn();t.classList.remove('show');};}
+  else{ab.style.display='none';}
+  t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),actLabel?5000:2600);
+}
+
+/* ---------- side (registro) ---------- */
+function renderSide(){
+  const units=data.reduce((s,r)=>s+r.q,0);
+  document.getElementById('msTotal').textContent=data.length;
+  document.getElementById('msUnits').textContent=units.toLocaleString('es-CO')+' unidades entregadas';
+  document.getElementById('footCount').textContent=data.length;
+  const box=document.getElementById('recentList');
+  box.innerHTML=data.slice(0,6).map(r=>`
+    <div class="rec">
+      <span class="dot"></span>
+      <div class="body"><div class="t">${r.n}</div><div class="m">${r.d} · ${r.g}</div></div>
+      <span class="q">×${r.q}</span>
+    </div>`).join('');
+}
+
+/* ---------- dashboard ---------- */
+function groupSum(key){
+  const m={};data.forEach(r=>{const k=r[key]||'—';m[k]=(m[k]||0)+r.q;});
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]);
+}
+function renderDash(){
+  const units=data.reduce((s,r)=>s+r.q,0);
+  document.getElementById('kEntregas').textContent=data.length;
+  document.getElementById('kUnidades').textContent=units.toLocaleString('es-CO');
+  document.getElementById('kGerencias').textContent=new Set(data.map(r=>r.g)).size;
+  document.getElementById('kPersonas').textContent=new Set(data.map(r=>r.ced)).size;
+  document.getElementById('kEntregasToday').textContent='+'+newCount+' hoy';
+
+  bars('barsGer',groupSum('g'),8);
+  bars('barsEpp',groupSum('d'),6);
+  bars('barsLider',groupSum('l'),6);
+  donut(groupSum('g'),units);
+  renderTable();
+}
+function bars(id,rows,limit){
+  rows=rows.slice(0,limit);
+  const max=Math.max(...rows.map(r=>r[1]),1);
+  const el=document.getElementById(id);
+  el.innerHTML=rows.map((r,i)=>`
+    <div class="bar-row">
+      <span class="nm" title="${r[0]}">${r[0]}</span>
+      <div class="track"><div class="fill" data-w="${(r[1]/max*100)}" style="background:${PALETTE[i%PALETTE.length]}"></div></div>
+      <span class="vv">${r[1]}</span>
+    </div>`).join('');
+  requestAnimationFrame(()=>el.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'));
+}
+function donut(rows,total){
+  rows=rows.slice(0,6);
+  const R=70,C=2*Math.PI*R;let off=0;
+  const g=document.getElementById('donutG');
+  document.getElementById('donutTotal').textContent=total;
+  g.innerHTML=`<circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="22"/>`+
+    rows.map((r,i)=>{
+      const frac=r[1]/total,len=frac*C;
+      const seg=`<circle cx="90" cy="90" r="${R}" fill="none" stroke="${PALETTE[i%PALETTE.length]}" stroke-width="22"
+        stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" stroke-linecap="butt"/>`;
+      off+=len;return seg;
+    }).join('');
+  document.getElementById('donutLegend').innerHTML=rows.map((r,i)=>`
+    <div class="dl"><i style="background:${PALETTE[i%PALETTE.length]}"></i>
+      <span class="dn">${r[0]}</span><span class="dv">${Math.round(r[1]/total*100)}%</span></div>`).join('');
+}
+function badge(g){
+  const k=g==='ENVASADO'?'env':g==='ELABORACIÓN'?'ela':'otr';
+  return `<span class="badge ${k}">${g}</span>`;
+}
+function renderTable(){
+  const q=(document.getElementById('tblSearch').value||'').toUpperCase();
+  const rows=data.filter(r=>!q||[r.r,r.c,r.d,r.g,r.n,r.ced,r.l].join(' ').toUpperCase().includes(q));
+  const b=document.getElementById('tblBody');
+  if(!rows.length){b.innerHTML=`<tr><td colspan="10"><div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><br>Sin resultados</div></td></tr>`;return;}
+  b.innerHTML=rows.map(r=>`
+    <tr class="${r._new?'isnew':''}">
+      <td class="cell-date">${r.f}</td>
+      <td>${r.r}</td>
+      <td><span class="code">${r.c}</span></td>
+      <td>${r.d}</td>
+      <td style="font-weight:800;color:var(--ink)">${r.q}</td>
+      <td>${badge(r.g)}</td>
+      <td class="name">${r.n}</td>
+      <td>${r.ced}</td>
+      <td>${r.l}</td>
+      <td>
+        <div class="row-act">
+          <button class="act edit" title="Editar" onclick="editRec(${r.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+          <button class="act del" title="Eliminar" onclick="delRec(${r.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg></button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+/* ---------- exportar a Excel ---------- */
+function fileDate(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function exportExcel(){
+  if(!data.length){toast('No hay registros para exportar','warn');return;}
+  const headers=['FECHA DE ENTREGA','N° DE RESERVA','CÓDIGO DEL EPP','DESCRIPCIÓN','CANTIDAD','GERENCIA','NOMBRE Y APELLIDO','CÉDULA','LÍDER RESPONSABLE'];
+  const orden=[...data].slice().reverse(); // del más antiguo al más reciente
+  const rows=orden.map(r=>[r.f,r.r,r.c,r.d,r.q,r.g,r.n,r.ced,r.l]);
+  const fname=`Control_de_Entrega_de_EPP_${fileDate()}`;
+  if(window.XLSX){
+    const ws=XLSX.utils.aoa_to_sheet([headers,...rows]);
+    ws['!cols']=[{wch:17},{wch:14},{wch:15},{wch:32},{wch:9},{wch:20},{wch:28},{wch:14},{wch:22}];
+    ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:headers.length-1}})};
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,'Entregas EPP');
+    XLSX.writeFile(wb,fname+'.xlsx');
+    toast(`Excel exportado · ${rows.length} registros`);
+  } else {
+    const esc=v=>{v=String(v==null?'':v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+    const csv=[headers,...rows].map(row=>row.map(esc).join(';')).join('\r\n');
+    const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8;'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=fname+'.csv';document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+    toast(`Exportado a CSV · ${rows.length} registros`);
+  }
+}
+
+renderSide();
+</script>
+</body>
+</html>

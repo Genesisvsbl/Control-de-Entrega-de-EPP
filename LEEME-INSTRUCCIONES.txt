@@ -1,0 +1,29 @@
+CONTROL DE ENTREGA DE EPP - COMO PUBLICARLO
+===========================================
+
+Tu app ya esta aqui como index.html (puedes abrirla con doble clic).
+
+--- OPCION A: Publicar en Vercel (sitio en linea) ---
+1. Doble clic en DESPLEGAR-EN-VERCEL.bat
+2. Espera a que termine. Al final veras una URL que termina en .vercel.app
+3. Esa URL es tu sitio publicado. Abrela en el navegador.
+   (Requiere tener Node.js instalado: https://nodejs.org)
+
+--- OPCION B: Subir a GitHub ---
+1. Doble clic en SUBIR-A-GITHUB.bat
+2. Si pide login, usa tu cuenta de GitHub con acceso al repo.
+   (Requiere tener Git instalado: https://git-scm.com)
+
+Comandos manuales equivalentes (PowerShell en esta carpeta):
+  Vercel:
+    npx vercel deploy --prod --yes --token TU_TOKEN
+  GitHub:
+    git init
+    git add -A
+    git commit -m "Control de Entrega de EPP"
+    git branch -M main
+    git remote add origin https://github.com/Genesisvsbl/Control-de-Entrega-de-EPP.git
+    git push -u origin main
+
+Nota de seguridad: el archivo .bat de Vercel contiene tu token.
+Si ya no lo necesitas, borra ese token en https://vercel.com/account/tokens
