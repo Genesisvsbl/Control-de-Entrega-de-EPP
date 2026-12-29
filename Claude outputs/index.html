@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1f5fd0">
+<title>Kardex de Dotación · Genesisvsbl</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+:root{
+  --plane:#f4f6fb;--surface:#fff;--surface-2:#f7f9fd;--line:#e4e8f2;--line-strong:#d3d9e8;
+  --ink:#0d1526;--ink2:#54607a;--ink3:#8a93a8;
+  --brand:#1f5fd0;--brand-2:#2a78d6;--brand-ink:#0d366b;--brand-050:#eef4fe;--brand-100:#dbe8fc;
+  --grad:linear-gradient(135deg,#2a78d6,#1f5fd0);--grad-soft:linear-gradient(135deg,rgba(42,120,214,.14),rgba(31,95,208,.08));
+  --s1:#2a78d6;--s2:#1baf7a;--s3:#eda100;--s4:#e87ba4;--s5:#4a3aa7;--s6:#eb6834;
+  --good:#0ca30c;--warn:#e0920a;--danger:#e5484d;
+  --shadow:0 1px 2px rgba(13,21,38,.04),0 10px 34px rgba(13,21,38,.07);--radius:16px;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);color:var(--ink);background:var(--plane);-webkit-font-smoothing:antialiased;line-height:1.5}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit}
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(1100px 620px at 12% -10%,rgba(42,120,214,.10),transparent 60%),radial-gradient(900px 620px at 100% 0%,rgba(27,175,122,.06),transparent 55%),linear-gradient(180deg,#f7f9fd,#eef2f9)}
+.grid-ov{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.6;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:54px 54px;mask-image:radial-gradient(ellipse 85% 65% at 60% -5%,#000,transparent 72%)}
+/* LOGIN */
+.login{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#0d366b,#1f5fd0 55%,#2a78d6)}
+.login::before{content:"";position:absolute;inset:0;opacity:.14;background-image:linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px);background-size:46px 46px;mask-image:radial-gradient(ellipse 80% 70% at 50% 40%,#000,transparent 75%)}
+.login.hide{display:none}
+.login-card{position:relative;width:100%;max-width:400px;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.35);padding:38px 32px;animation:rise .45s ease}
+.login-logo{width:62px;height:62px;border-radius:17px;background:var(--grad);display:grid;place-items:center;margin:0 auto 18px;box-shadow:0 10px 26px rgba(31,95,208,.4)}
+.login-logo svg{width:33px;height:33px}
+.login h1{text-align:center;font-size:21px;letter-spacing:-.5px;font-weight:800}
+.login .sub{text-align:center;color:var(--ink3);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-top:5px;margin-bottom:26px}
+.login .lock{display:flex;align-items:center;justify-content:center;gap:7px;font-size:11.5px;font-weight:700;color:var(--brand);background:var(--brand-050);border:1px solid var(--brand-100);padding:8px;border-radius:10px;margin-bottom:22px}
+.login .lock svg{width:14px;height:14px}
+.login .field{margin-bottom:14px}
+.login label{display:block;font-size:11.5px;font-weight:800;color:var(--ink2);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
+.login input{width:100%;padding:13px 15px;font-size:15px;font-weight:600;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:12px;outline:none}
+.login input:focus{border-color:var(--brand-2);background:#fff;box-shadow:0 0 0 4px var(--brand-050)}
+.login .err{min-height:18px;color:var(--danger);font-size:12.5px;font-weight:700;text-align:center;margin:4px 0 10px}
+.login .btn-in{width:100%;padding:14px;border-radius:12px;background:var(--grad);color:#fff;font-size:15px;font-weight:800;box-shadow:0 8px 22px rgba(31,95,208,.4);transition:.16s}
+.login .btn-in:hover{transform:translateY(-1px)}
+.login .foot{text-align:center;margin-top:20px;font-size:11px;color:var(--ink3)}
+/* APP */
+.app{display:none}.app.on{display:block}
+.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.82);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1280px;margin:0 auto;padding:0 22px;height:62px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:13px;min-width:0}
+.logo{width:40px;height:40px;border-radius:11px;background:var(--grad);display:grid;place-items:center;flex-shrink:0;box-shadow:0 5px 16px rgba(31,95,208,.35)}
+.logo svg{width:22px;height:22px}
+.brand-txt b{font-size:14.5px;letter-spacing:-.2px;white-space:nowrap;display:block}
+.brand-txt span{font-size:10.5px;color:var(--ink3);letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.nav{display:flex;gap:4px;margin-left:6px;background:var(--surface-2);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.nav button{padding:9px 14px;border-radius:9px;font-size:13px;font-weight:700;color:var(--ink2);display:flex;align-items:center;gap:7px;white-space:nowrap}
+.nav button svg{width:15px;height:15px}
+.nav button.active{background:#fff;color:var(--brand);box-shadow:var(--shadow)}
+.spacer{flex:1}
+.tool-btn{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--ink2);transition:.15s;flex-shrink:0}
+.tool-btn:hover{color:var(--brand);border-color:var(--brand-100);background:var(--brand-050)}
+.tool-btn svg{width:17px;height:17px}
+.icon-btn.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.menu-wrap{position:relative}
+.menu-pop{position:absolute;right:0;top:46px;width:240px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(13,21,38,.2);padding:7px;display:none;z-index:60}
+.menu-pop.on{display:block;animation:rise .2s ease}
+.menu-pop .mt{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);padding:8px 10px 4px}
+.menu-pop a,.menu-pop button{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border-radius:9px;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;text-align:left}
+.menu-pop a:hover,.menu-pop button:hover{background:var(--surface-2)}
+.menu-pop a.cur{background:var(--brand-050);color:var(--brand)}
+.menu-pop .mi{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex-shrink:0}.menu-pop .mi svg{width:15px;height:15px}
+.menu-pop .sep{height:1px;background:var(--line);margin:6px 4px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:20px;background:var(--brand-050);color:var(--brand);font-size:11px;font-weight:800;border:1px solid var(--brand-100);white-space:nowrap}
+.pill .d{width:7px;height:7px;border-radius:50%;background:var(--s2);box-shadow:0 0 0 3px rgba(27,175,122,.2)}
+.pill.off{background:rgba(229,72,77,.1);color:var(--danger);border-color:rgba(229,72,77,.25)}.pill.off .d{background:var(--danger);box-shadow:0 0 0 3px rgba(229,72,77,.2)}
+.wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:22px 22px 80px}
+.view{display:none}.view.on{display:block;animation:rise .4s ease}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.page-head{margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--brand)}
+.eyebrow::before{content:"";width:22px;height:2px;border-radius:2px;background:var(--brand)}
+.page-head h1{font-size:25px;letter-spacing:-.8px;margin-top:7px;font-weight:800}
+.page-head h1 .hl{color:var(--brand)}
+.head-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{padding:11px 18px;border-radius:11px;font-size:13.5px;font-weight:800;display:inline-flex;align-items:center;gap:8px;transition:.16s;white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:0 6px 18px rgba(31,95,208,.32)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(31,95,208,.4)}
+.btn-ghost{color:var(--ink2);border:1.5px solid var(--line);background:#fff}
+.btn-ghost:hover{color:var(--ink);border-color:var(--line-strong)}
+.btn-green{color:#fff;background:linear-gradient(135deg,#00e676,#00c2b8);box-shadow:0 6px 18px rgba(0,200,130,.35)}
+.btn-green:hover{transform:translateY(-1px)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.kpi{padding:20px;position:relative}
+.kpi .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.kpi .ico{width:40px;height:40px;border-radius:11px;display:grid;place-items:center}.kpi .ico svg{width:20px;height:20px}
+.kpi .lab{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+.kpi .val{font-size:36px;font-weight:800;letter-spacing:-1.4px;line-height:1;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.kpi .foot{font-size:12px;color:var(--ink3);margin-top:9px}
+.kpi.k1 .ico{background:var(--brand-050);color:var(--brand)}
+.kpi.k2 .ico{background:rgba(27,175,122,.12);color:var(--s2)}
+.kpi.k3 .ico{background:rgba(237,161,0,.14);color:#b57b00}
+.kpi.k4 .ico{background:rgba(229,72,77,.12);color:var(--danger)}
+.kpi::after{content:"";position:absolute;left:20px;right:20px;bottom:0;height:2px;border-radius:2px;background:var(--grad);opacity:.4}
+.tbl-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:12px}
+.tbl-head h3{font-size:15.5px;font-weight:800}
+.search{position:relative;min-width:230px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink3)}
+.search input{width:100%;padding:9px 12px 9px 34px;font-size:13px;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:10px;outline:none}
+.search input:focus{border-color:var(--brand-2);background:#fff;box-shadow:0 0 0 4px var(--brand-050)}
+.tbl-scroll{overflow:auto;max-height:600px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;background:var(--surface-2);text-align:left;padding:11px 14px;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
+thead th.num{text-align:center}
+tbody td{padding:12px 14px;border-bottom:1px solid var(--line);color:var(--ink2);white-space:nowrap;font-weight:500}
+tbody td.num{text-align:center;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+tbody tr:hover{background:var(--brand-050)}
+.it-name{color:var(--ink);font-weight:800}
+.it-sub{font-size:11px;color:var(--ink3);font-weight:500}
+.cat{display:inline-flex;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:800;background:var(--brand-050);color:var(--brand)}
+.tot{font-size:14px;font-weight:800;color:var(--brand-ink)}
+.cell-zero{color:var(--danger)!important;font-weight:800}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800}
+.b-ok{background:rgba(12,163,12,.12);color:var(--good)}
+.b-bajo{background:rgba(224,146,10,.14);color:#a5700a}
+.b-ago{background:rgba(229,72,77,.12);color:var(--danger)}
+.mv{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800}
+.mv-in{background:rgba(12,163,12,.12);color:var(--good)}
+.mv-out{background:rgba(229,72,77,.12);color:var(--danger)}
+.row-act{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.act{height:30px;padding:0 10px;border-radius:8px;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;border:1.5px solid var(--line);background:#fff;color:var(--ink2);transition:.14s}
+.act svg{width:13px;height:13px}
+.act.in:hover{color:#fff;background:var(--good);border-color:var(--good)}
+.act.out:hover{color:#fff;background:var(--danger);border-color:var(--danger)}
+.act.del{width:30px;padding:0;justify-content:center;color:var(--ink3)}
+.act.del:hover{color:#fff;background:var(--danger);border-color:var(--danger)}
+.charts{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:20px}
+.panel-head{padding:18px 20px 2px}.panel-head h3{font-size:15px;font-weight:800}.panel-head p{font-size:12px;color:var(--ink3);margin-top:2px}
+.panel-body{padding:16px 20px 22px}
+.bars{display:flex;flex-direction:column;gap:14px}
+.bar-row{display:grid;grid-template-columns:160px 1fr 54px;align-items:center;gap:12px}
+.bar-row .nm{font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:.02em}
+.track{height:12px;background:var(--surface-2);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.fill{height:100%;border-radius:6px;width:0;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.bar-row .vv{font-size:13px;font-weight:800;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.alert-list{display:flex;flex-direction:column;gap:9px}
+.al{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2)}
+.al .ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(224,146,10,.14);color:#a5700a;flex-shrink:0}
+.al .ico svg{width:17px;height:17px}
+.al.ago .ico{background:rgba(229,72,77,.12);color:var(--danger)}
+.al .body{flex:1;min-width:0}.al .t{font-size:13px;font-weight:800}.al .m{font-size:11.5px;color:var(--ink3)}
+.al .q{font-size:12px;font-weight:800;padding:3px 9px;border-radius:7px;background:#fff;border:1px solid var(--line)}
+.mini-empty{text-align:center;padding:40px 16px;color:var(--ink3);font-size:13px;font-weight:600;line-height:1.7}
+.mini-empty svg{width:40px;height:40px;color:var(--line-strong);margin-bottom:10px}
+.spinner{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}
+/* modal */
+.modal-ov{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(13,21,38,.42);backdrop-filter:blur(5px)}
+.modal-ov.on{display:flex}
+.modal{width:100%;max-width:520px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 30px 70px rgba(13,21,38,.28);max-height:92vh;overflow:auto;animation:rise .3s ease}
+.modal.sm{max-width:420px}
+.modal-head{display:flex;align-items:center;gap:12px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.modal-head .k{width:38px;height:38px;border-radius:11px;background:var(--grad-soft);color:var(--brand);display:grid;place-items:center}
+.modal-head .k svg{width:19px;height:19px}
+.modal-head h3{font-size:16.5px;font-weight:800}.modal-head small{display:block;color:var(--ink3);font-size:12px;font-weight:500}
+.modal-body{padding:22px}
+.seg{display:flex;gap:8px;margin-bottom:16px}
+.seg button{flex:1;padding:12px;border-radius:11px;font-weight:800;font-size:13.5px;border:1.5px solid var(--line);background:#fff;color:var(--ink2);display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s}
+.seg button svg{width:16px;height:16px}
+.seg button.sel-in{background:rgba(12,163,12,.1);border-color:var(--good);color:var(--good)}
+.seg button.sel-out{background:rgba(229,72,77,.1);border-color:var(--danger);color:var(--danger)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
+label.fl{font-size:11.5px;font-weight:800;letter-spacing:.03em;color:var(--ink2);text-transform:uppercase}
+label.fl .req{color:var(--s6)}
+.ctrl input,.ctrl select{width:100%;padding:11px 13px;font-size:13.5px;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:10px;outline:none;font-weight:600}
+.ctrl input:focus,.ctrl select:focus{border-color:var(--brand-2);background:#fff;box-shadow:0 0 0 4px var(--brand-050)}
+.up{text-transform:uppercase}
+.tallas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
+.tbox{display:flex;flex-direction:column;gap:3px}
+.tbox span{font-size:10.5px;font-weight:800;color:var(--ink3);text-align:center}
+.tbox input{padding:8px;text-align:center;font-weight:800;width:100%;background:var(--surface-2);border:1.5px solid var(--line);border-radius:8px;outline:none}
+.modal-foot{display:flex;gap:10px;padding:18px 22px;border-top:1px solid var(--line);background:var(--surface-2)}
+.modal-foot .btn{flex:1;justify-content:center}
+.modal-err{min-height:16px;color:var(--danger);font-size:12px;font-weight:700;margin-top:8px}
+.confirm-txt{font-size:14px;color:var(--ink2);line-height:1.6}.confirm-txt b{color:var(--ink)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(160%);z-index:120;background:#0d1526;color:#fff;padding:14px 20px;border-radius:12px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);font-size:14px;font-weight:700;transition:.4s cubic-bezier(.2,.9,.2,1);max-width:92vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast .tk{width:28px;height:28px;border-radius:8px;background:var(--good);display:grid;place-items:center;flex-shrink:0}.toast .tk svg{width:16px;height:16px;color:#fff}
+.toast.warn .tk{background:var(--warn)}
+.db-ban{background:rgba(229,72,77,.1);border:1px solid rgba(229,72,77,.28);color:#b4262b;font-size:12.5px;font-weight:700;padding:11px 16px;border-radius:11px;margin-bottom:16px;display:none;align-items:center;gap:9px}
+.db-ban.on{display:flex}.db-ban svg{width:17px;height:17px;flex-shrink:0}
+@media(max-width:1000px){.charts{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.nav button span{display:none}.brand-txt span{display:none}}
+@media(max-width:560px){.fields{grid-template-columns:1fr}.kpis{grid-template-columns:1fr}.page-head{flex-direction:column;align-items:flex-start}.topbar-in{gap:9px;padding:0 14px}.wrap{padding:16px 14px 80px}}
+</style>
+</head>
+<body>
+<div class="aurora"></div><div class="grid-ov"></div>
+
+<!-- ===== LOGIN ===== -->
+<div class="login" id="login">
+  <div class="login-card">
+    <div class="login-logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 9h18M9 22V12h6v10"/></svg></div>
+    <h1>Kardex de Dotación</h1>
+    <div class="sub">Darwin Ortiz</div>
+    <div class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Acceso restringido · solo administrador</div>
+    <div class="field"><label>Usuario</label><input id="lgUser" class="up" placeholder="USUARIO" autocomplete="username"></div>
+    <div class="field"><label>Contraseña</label><input id="lgPass" type="password" placeholder="••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="err" id="lgErr"></div>
+    <button class="btn-in" onclick="doLogin()">Ingresar</button>
+    <div class="foot">Si no tienes acceso, solicítalo al administrador.</div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div class="app" id="app">
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 9h18M9 22V12h6v10"/></svg></div>
+      <div class="brand-txt"><b>Kardex de Dotación</b><span>Inventario en tiempo real</span></div>
+    </div>
+    <nav class="nav">
+      <button id="nEx" class="active" onclick="show('ex')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg><span>Existencias</span></button>
+      <button id="nMv" onclick="show('mv')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h14M7 7l4-4M7 7l4 4M17 17H3m14 0l-4-4m4 4l-4 4"/></svg><span>Movimientos</span></button>
+      <button id="nPa" onclick="show('pa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg><span>Panel</span></button>
+    </nav>
+    <div class="spacer"></div>
+    <span class="pill off" id="dbPill"><span class="d"></span><span id="dbTxt">Conectando…</span></span>
+    <button class="tool-btn icon-btn" id="refreshBtn" title="Actualizar" onclick="refreshData()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg></button>
+    <div class="menu-wrap">
+      <button class="tool-btn" title="Aplicaciones" onclick="toggleMenu(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+      <div class="menu-pop" id="menuPop">
+        <div class="mt">Aplicaciones Genesisvsbl</div>
+        <a href="https://control-de-entrega-de-epp.vercel.app" target="_blank"><span class="mi" style="background:var(--brand-050);color:var(--brand)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7 9 18l-5-5"/></svg></span>Entrega de EPP</a>
+        <a href="https://control-ingreso-almacenes.vercel.app" target="_blank"><span class="mi" style="background:rgba(27,175,122,.12);color:var(--s2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></span>Ingreso a Almacenes</a>
+        <a href="#" class="cur"><span class="mi" style="background:rgba(237,161,0,.14);color:#b57b00"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Kardex de Dotación</a>
+        <div class="sep"></div>
+        <button onclick="logout()"><span class="mi" style="background:rgba(229,72,77,.1);color:var(--danger)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></span>Cerrar sesión</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<!-- EXISTENCIAS -->
+<section id="ex" class="view on">
+  <div class="page-head">
+    <div><div class="eyebrow">Inventario</div><h1>Existencias de <span class="hl">dotación</span></h1></div>
+    <div class="head-actions">
+      <button class="btn btn-ghost" onclick="openItem()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Nuevo ítem</button>
+      <button class="btn btn-green" onclick="exportEx()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 15l3 3 3-3M12 12v6"/></svg> Exportar Excel</button>
+      <button class="btn btn-primary" onclick="openMov()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Registrar movimiento</button>
+    </div>
+  </div>
+  <div class="db-ban" id="dbBan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg> <span id="dbBanTxt"></span></div>
+  <div class="kpis" id="kpisEx"></div>
+  <div class="card">
+    <div class="tbl-head">
+      <h3>Control de existencias por talla</h3>
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="exSearch" placeholder="Buscar ítem o proveedor…" oninput="renderEx()"></div>
+    </div>
+    <div class="tbl-scroll"><table>
+      <thead><tr><th>Ítem</th><th>Proveedor</th><th>Categoría</th><th class="num">Tallas (existencias)</th><th class="num">Total</th><th class="num">Mín.</th><th class="num">Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+      <tbody id="exBody"></tbody>
+    </table></div>
+  </div>
+</section>
+<!-- MOVIMIENTOS -->
+<section id="mv" class="view">
+  <div class="page-head">
+    <div><div class="eyebrow">Trazabilidad</div><h1>Movimientos de <span class="hl">inventario</span></h1></div>
+    <div class="head-actions">
+      <button class="btn btn-green" onclick="exportMv()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 15l3 3 3-3M12 12v6"/></svg> Exportar Excel</button>
+      <button class="btn btn-primary" onclick="openMov()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Registrar movimiento</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="tbl-head"><h3>Historial de entradas y salidas</h3>
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="mvSearch" placeholder="Buscar…" oninput="renderMv()"></div>
+    </div>
+    <div class="tbl-scroll"><table>
+      <thead><tr><th>Fecha / hora</th><th>Tipo</th><th>Ítem</th><th>Talla</th><th class="num">Cantidad</th><th class="num">Saldo</th><th>Responsable</th><th>Nota</th></tr></thead>
+      <tbody id="mvBody"></tbody>
+    </table></div>
+  </div>
+</section>
+<!-- PANEL -->
+<section id="pa" class="view">
+  <div class="page-head"><div><div class="eyebrow">Panel · Tiempo real</div><h1>Indicadores de <span class="hl">inventario</span></h1></div></div>
+  <div class="kpis" id="kpisPa"></div>
+  <div class="charts">
+    <div class="card"><div class="panel-head"><h3>Existencias por proveedor</h3><p>Unidades en stock</p></div><div class="panel-body"><div class="bars" id="barsProv"></div></div></div>
+    <div class="card"><div class="panel-head"><h3>Existencias por categoría</h3><p>Distribución del stock</p></div><div class="panel-body"><div class="bars" id="barsCat"></div></div></div>
+  </div>
+  <div class="card">
+    <div class="tbl-head"><h3>⚠️ Alertas de reposición</h3><span class="it-sub" id="alertCount"></span></div>
+    <div class="panel-body"><div class="alert-list" id="alertList"></div></div>
+  </div>
+</section>
+</div>
+</div>
+
+<!-- Modal movimiento -->
+<div class="modal-ov" id="movModal"><div class="modal">
+  <div class="modal-head"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h14M7 7l4-4M7 7l4 4M17 17H3m14 0l-4-4m4 4l-4 4"/></svg></div><div><h3>Registrar movimiento</h3><small>Entrada o salida de inventario</small></div></div>
+  <div class="modal-body">
+    <div class="seg">
+      <button id="segIn" class="sel-in" onclick="setTipo('ENTRADA')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg> Entrada</button>
+      <button id="segOut" onclick="setTipo('SALIDA')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg> Salida</button>
+    </div>
+    <div class="fields">
+      <div class="field full"><label class="fl">Ítem <span class="req">*</span></label><div class="ctrl"><select id="mItem" onchange="fillTallas()"></select></div></div>
+      <div class="field"><label class="fl">Talla <span class="req">*</span></label><div class="ctrl"><select id="mTalla"></select></div></div>
+      <div class="field"><label class="fl">Cantidad <span class="req">*</span></label><div class="ctrl"><input id="mCant" type="number" min="1" value="1"></div></div>
+      <div class="field"><label class="fl">Responsable</label><div class="ctrl"><input id="mResp" class="up" placeholder="QUIÉN REGISTRA"></div></div>
+      <div class="field"><label class="fl">Nota</label><div class="ctrl"><input id="mNota" class="up" placeholder="OPCIONAL (FACTURA, OC…)"></div></div>
+    </div>
+    <div class="modal-err" id="mErr"></div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-ghost" onclick="closeMov()">Cancelar</button><button class="btn btn-primary" id="mSaveBtn" onclick="saveMov()">Guardar movimiento</button></div>
+</div></div>
+
+<!-- Modal nuevo ítem -->
+<div class="modal-ov" id="itemModal"><div class="modal">
+  <div class="modal-head"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></div><div><h3>Nuevo ítem</h3><small>Agrega una referencia al catálogo</small></div></div>
+  <div class="modal-body">
+    <div class="fields">
+      <div class="field full"><label class="fl">Descripción / referencia <span class="req">*</span></label><div class="ctrl"><input id="iDesc" class="up" placeholder="CAMISA DRILL MANGA LARGA"></div></div>
+      <div class="field"><label class="fl">Proveedor <span class="req">*</span></label><div class="ctrl"><input id="iProv" class="up" placeholder="NOMBRE DEL PROVEEDOR"></div></div>
+      <div class="field"><label class="fl">Categoría <span class="req">*</span></label><div class="ctrl"><input id="iCat" class="up" placeholder="CAMISAS, PANTALONES…"></div></div>
+      <div class="field"><label class="fl">Tallas</label><div class="ctrl"><select id="iTallas" onchange="renderTallaInputs()"><option value="ROPA">Ropa (S–XXL)</option><option value="CALZADO">Calzado (34–46)</option><option value="UNICA">Única (sin talla)</option></select></div></div>
+      <div class="field"><label class="fl">Mínimo (alerta)</label><div class="ctrl"><input id="iMin" type="number" min="0" value="10"></div></div>
+      <div class="field full"><label class="fl">Stock inicial por talla</label><div class="tallas-grid" id="iTallaInputs"></div></div>
+    </div>
+    <div class="modal-err" id="iErr"></div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-ghost" onclick="closeItem()">Cancelar</button><button class="btn btn-primary" id="iSaveBtn" onclick="saveItem()">Crear ítem</button></div>
+</div></div>
+
+<!-- Modal confirmar borrado -->
+<div class="modal-ov" id="delModal"><div class="modal sm">
+  <div class="modal-head"><div class="k" style="background:rgba(229,72,77,.1);color:var(--danger)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></div><div><h3>Eliminar ítem</h3><small>Esta acción no se puede deshacer</small></div></div>
+  <div class="modal-body">
+    <p class="confirm-txt">Vas a eliminar <b id="delName"></b> y todos sus movimientos. Escribe <b>ELIMINAR</b> para confirmar.</p>
+    <div class="ctrl" style="margin-top:14px"><input id="delWord" class="up" placeholder="ELIMINAR"></div>
+    <div class="modal-err" id="delErr"></div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-ghost" onclick="closeDel()">Cancelar</button><button class="btn btn-primary" style="background:linear-gradient(135deg,#e5484d,#c93a3f);box-shadow:0 6px 18px rgba(229,72,77,.3)" onclick="confirmDel()">Eliminar</button></div>
+</div></div>
+
+<div class="toast" id="toast"><div class="tk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><span id="toastMsg"></span></div>
+
+<script>
+/* ===== CONFIG ===== */
+const SB_URL='https://ggacycayvjatfotyiekq.supabase.co';
+const SB_KEY='sb_publishable_AiKHo3feb3AWID39bbaIng_52PmbNoC';
+const AUTH_USER='DARWIN ORTIZ', AUTH_PASS='2026';
+const SB_ON=!!(SB_URL&&SB_KEY);
+
+/* ===== LOGIN ===== */
+function doLogin(){
+  const u=(document.getElementById('lgUser').value||'').trim().toUpperCase();
+  const p=(document.getElementById('lgPass').value||'').trim();
+  if(u===AUTH_USER && p===AUTH_PASS){
+    document.getElementById('login').classList.add('hide');
+    document.getElementById('app').classList.add('on');
+    initApp();
+  }else{
+    document.getElementById('lgErr').textContent='Usuario o contraseña incorrectos.';
+    document.getElementById('lgPass').value='';
+  }
+}
+function logout(){ location.reload(); }
+
+/* ===== HELPERS ===== */
+const MESES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+const pad=n=>String(n).padStart(2,'0');
+function fmt(ds){const d=ds?new Date(ds):new Date();return `${pad(d.getDate())} ${MESES[d.getMonth()]} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+const TALLAS={ROPA:['S','M','L','XL','XXL'],CALZADO:['34','35','36','37','38','39','40','41','42','43','44','45','46'],UNICA:['ÚNICA']};
+function toast(msg,kind){const t=document.getElementById('toast');document.getElementById('toastMsg').textContent=msg;t.className='toast show'+(kind?' '+kind:'');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2800);}
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('up')){const el=e.target,s=el.selectionStart;el.value=el.value.toUpperCase();try{el.setSelectionRange(s,s)}catch(x){}}});
+
+/* ===== SUPABASE ===== */
+async function sb(path,opts={}){
+  const r=await fetch(SB_URL+'/rest/v1/'+path,{...opts,headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',...(opts.headers||{})}});
+  if(!r.ok){throw new Error('['+r.status+'] '+await r.text());}
+  return r.status===204?null:r.json();
+}
+function setDb(on,txt){const p=document.getElementById('dbPill');p.className='pill'+(on?'':' off');document.getElementById('dbTxt').textContent=txt;}
+function banner(txt){const b=document.getElementById('dbBan');if(txt){document.getElementById('dbBanTxt').textContent=txt;b.classList.add('on');}else b.classList.remove('on');}
+
+/* ===== STATE ===== */
+let items=[], movs=[], tipoMov='ENTRADA', delId=null;
+function tallasOf(it){return TALLAS[it.tset]||['ÚNICA'];}
+function stockOf(it){return it.stock||{};}
+const totalItem=it=>tallasOf(it).reduce((s,t)=>s+(stockOf(it)[t]||0),0);
+const estado=it=>{const t=totalItem(it);return t===0?'ago':(t<=(it.minimo||0)?'bajo':'ok');};
+
+async function loadData(){
+  items=await sb('kardex_items?select=*&order=descripcion.asc');
+  movs=await sb('kardex_mov?select=*&order=created_at.desc&limit=2000');
+  items.forEach(it=>{if(typeof it.stock==='string'){try{it.stock=JSON.parse(it.stock)}catch(e){it.stock={}}} if(!it.stock)it.stock={};});
+}
+async function initApp(){
+  show('ex');
+  if(!SB_ON){setDb(false,'Sin base');banner('No hay base de datos configurada.');return;}
+  try{
+    await loadData();
+    setDb(true,'Base conectada');banner('');
+    renderEx();
+  }catch(e){
+    console.error(e);setDb(false,'Sin conexión');
+    if(/relation|does not exist|42P01|404/i.test(e.message)) banner('Las tablas del Kardex aún no existen en tu base de datos. Pídele al administrador que ejecute el SQL de instalación (una sola vez).');
+    else banner('No se pudo conectar a la base de datos: '+e.message);
+    renderEx();
+  }
+}
+
+/* ===== NAV ===== */
+function show(v){
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('on'));
+  document.getElementById(v).classList.add('on');
+  nEx.classList.toggle('active',v==='ex');nMv.classList.toggle('active',v==='mv');nPa.classList.toggle('active',v==='pa');
+  if(v==='ex')renderEx(); if(v==='mv')renderMv(); if(v==='pa')renderPa();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toggleMenu(e){e.stopPropagation();document.getElementById('menuPop').classList.toggle('on');}
+document.addEventListener('click',()=>document.getElementById('menuPop').classList.remove('on'));
+
+/* ===== KPIs ===== */
+function kpis(el){
+  const unidades=items.reduce((s,it)=>s+totalItem(it),0);
+  const provs=new Set(items.map(i=>i.proveedor)).size;
+  const bajos=items.filter(i=>estado(i)!=='ok').length;
+  document.getElementById(el).innerHTML=`
+   <div class="kpi card k1"><div class="top"><span class="lab">Ítems</span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span></div><div class="val">${items.length}</div><div class="foot">referencias en catálogo</div></div>
+   <div class="kpi card k2"><div class="top"><span class="lab">Unidades</span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg></span></div><div class="val">${unidades.toLocaleString('es-CO')}</div><div class="foot">en existencia total</div></div>
+   <div class="kpi card k3"><div class="top"><span class="lab">Proveedores</span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg></span></div><div class="val">${provs}</div><div class="foot">asociados</div></div>
+   <div class="kpi card k4"><div class="top"><span class="lab">Bajo mínimo</span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span></div><div class="val">${bajos}</div><div class="foot">requieren reposición</div></div>`;
+}
+
+/* ===== EXISTENCIAS ===== */
+function renderEx(){
+  kpis('kpisEx');
+  const q=(document.getElementById('exSearch').value||'').toUpperCase();
+  const rows=items.filter(it=>!q||((it.descripcion||'')+' '+(it.proveedor||'')+' '+(it.categoria||'')).toUpperCase().includes(q));
+  const b=document.getElementById('exBody');
+  if(!rows.length){b.innerHTML=`<tr><td colspan="8"><div class="mini-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9l9-6 9 6v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><br>${items.length?'Sin coincidencias.':'Catálogo vacío. Usa "Nuevo ítem" para registrar tu primera referencia.'}</div></td></tr>`;return;}
+  b.innerHTML=rows.map(it=>{
+    const tl=tallasOf(it),st=stockOf(it);
+    const tallasTxt=tl.map(t=>`<span style="display:inline-block;min-width:34px;margin:1px 2px;padding:2px 6px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);font-size:11px"><b style="color:var(--ink3)">${t}</b> <b class="${(st[t]||0)===0?'cell-zero':''}" style="color:var(--ink)">${st[t]||0}</b></span>`).join('');
+    const est=estado(it);const eb=est==='ok'?'<span class="badge b-ok">OK</span>':est==='bajo'?'<span class="badge b-bajo">BAJO</span>':'<span class="badge b-ago">AGOTADO</span>';
+    return `<tr>
+      <td><div class="it-name">${it.descripcion||''}</div></td>
+      <td>${it.proveedor||''}</td>
+      <td><span class="cat">${it.categoria||''}</span></td>
+      <td style="white-space:normal;max-width:360px">${tallasTxt}</td>
+      <td class="num"><span class="tot">${totalItem(it)}</span></td>
+      <td class="num">${it.minimo||0}</td>
+      <td class="num">${eb}</td>
+      <td><div class="row-act">
+        <button class="act in" onclick="openMov(${it.id},'ENTRADA')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Entrada</button>
+        <button class="act out" onclick="openMov(${it.id},'SALIDA')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Salida</button>
+        <button class="act del" title="Eliminar" onclick="openDel(${it.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+      </div></td></tr>`;
+  }).join('');
+}
+
+/* ===== MOVIMIENTOS ===== */
+function renderMv(){
+  const q=(document.getElementById('mvSearch').value||'').toUpperCase();
+  const rows=movs.filter(m=>!q||((m.descripcion||'')+' '+(m.talla||'')+' '+(m.responsable||'')+' '+(m.nota||'')).toUpperCase().includes(q));
+  const b=document.getElementById('mvBody');
+  if(!rows.length){b.innerHTML=`<tr><td colspan="8"><div class="mini-empty">Sin movimientos aún.</div></td></tr>`;return;}
+  b.innerHTML=rows.map(m=>`<tr>
+    <td style="font-weight:700;color:var(--ink)">${fmt(m.created_at)}</td>
+    <td>${m.tipo==='ENTRADA'?'<span class="mv mv-in">▲ ENTRADA</span>':'<span class="mv mv-out">▼ SALIDA</span>'}</td>
+    <td class="it-name">${m.descripcion||''}</td>
+    <td><b>${m.talla||''}</b></td>
+    <td class="num" style="color:${m.tipo==='ENTRADA'?'var(--good)':'var(--danger)'}">${m.tipo==='ENTRADA'?'+':'−'}${m.cant}</td>
+    <td class="num">${m.saldo??'—'}</td>
+    <td>${m.responsable||'—'}</td>
+    <td style="color:var(--ink3)">${m.nota||'—'}</td></tr>`).join('');
+}
+
+/* ===== PANEL ===== */
+function groupStock(key){const m={};items.forEach(it=>{const k=it[key]||'—';m[k]=(m[k]||0)+totalItem(it);});return Object.entries(m).sort((a,b)=>b[1]-a[1]);}
+const PAL=['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)'];
+function bars(id,rows){rows=rows.slice(0,8);const el=document.getElementById(id);if(!rows.length){el.innerHTML='<div class="mini-empty">Sin datos</div>';return;}const max=Math.max(...rows.map(r=>r[1]),1);
+  el.innerHTML=rows.map((r,i)=>`<div class="bar-row"><span class="nm" title="${r[0]}">${r[0]}</span><div class="track"><div class="fill" data-w="${r[1]/max*100}" style="background:${PAL[i%PAL.length]}"></div></div><span class="vv">${r[1]}</span></div>`).join('');
+  requestAnimationFrame(()=>el.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'));}
+function renderPa(){
+  kpis('kpisPa');bars('barsProv',groupStock('proveedor'));bars('barsCat',groupStock('categoria'));
+  const alerts=items.filter(i=>estado(i)!=='ok').sort((a,b)=>totalItem(a)-totalItem(b));
+  document.getElementById('alertCount').textContent=alerts.length?`${alerts.length} ítem(s) por reponer`:'';
+  const al=document.getElementById('alertList');
+  if(!alerts.length){al.innerHTML='<div class="mini-empty">✅ Todo el inventario está por encima del mínimo.</div>';return;}
+  al.innerHTML=alerts.map(it=>{const ago=totalItem(it)===0;const faltan=tallasOf(it).filter(t=>(stockOf(it)[t]||0)===0);
+    return `<div class="al ${ago?'ago':''}"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div>
+    <div class="body"><div class="t">${it.descripcion} <span class="it-sub">· ${it.proveedor}</span></div><div class="m">Total ${totalItem(it)} / mín. ${it.minimo||0}${faltan.length?` · agotadas: ${faltan.join(', ')}`:''}</div></div>
+    <span class="q" style="color:${ago?'var(--danger)':'#a5700a'}">${ago?'AGOTADO':'BAJO'}</span></div>`;}).join('');
+}
+
+/* ===== MOVIMIENTO ===== */
+function setTipo(t){tipoMov=t;const a=document.getElementById('segIn'),b=document.getElementById('segOut');a.classList.toggle('sel-in',t==='ENTRADA');b.classList.toggle('sel-out',t==='SALIDA');}
+function fillTallas(){const it=items.find(x=>x.id==document.getElementById('mItem').value);if(!it)return;document.getElementById('mTalla').innerHTML=tallasOf(it).map(t=>`<option value="${t}">${t} (stock: ${stockOf(it)[t]||0})</option>`).join('');}
+function openMov(itemId,tipo){
+  if(!items.length){toast('Primero crea un ítem','warn');return;}
+  document.getElementById('mItem').innerHTML=items.map(it=>`<option value="${it.id}">${it.descripcion}</option>`).join('');
+  if(itemId)document.getElementById('mItem').value=itemId;
+  setTipo(tipo||'ENTRADA');fillTallas();
+  document.getElementById('mCant').value=1;document.getElementById('mResp').value='';document.getElementById('mNota').value='';document.getElementById('mErr').textContent='';
+  document.getElementById('movModal').classList.add('on');
+}
+function closeMov(){document.getElementById('movModal').classList.remove('on');}
+async function saveMov(){
+  const it=items.find(x=>x.id==document.getElementById('mItem').value);
+  const talla=document.getElementById('mTalla').value;const cant=parseInt(document.getElementById('mCant').value)||0;
+  const err=document.getElementById('mErr');
+  if(!it||!talla||cant<1){err.textContent='Completa ítem, talla y una cantidad válida.';return;}
+  const cur=stockOf(it)[talla]||0;
+  if(tipoMov==='SALIDA' && cur<cant){err.textContent=`No hay suficiente stock. Disponible: ${cur}.`;return;}
+  const btn=document.getElementById('mSaveBtn');btn.disabled=true;btn.textContent='Guardando…';
+  try{
+    const newStock={...stockOf(it)};newStock[talla]=cur+(tipoMov==='ENTRADA'?cant:-cant);
+    await sb('kardex_items?id=eq.'+it.id,{method:'PATCH',body:JSON.stringify({stock:newStock})});
+    await sb('kardex_mov',{method:'POST',body:JSON.stringify({item_id:it.id,descripcion:it.descripcion,tipo:tipoMov,talla,cant,saldo:newStock[talla],responsable:(document.getElementById('mResp').value.trim().toUpperCase()||'—'),nota:(document.getElementById('mNota').value.trim().toUpperCase()||'')})});
+    await loadData();closeMov();
+    toast(`${tipoMov==='ENTRADA'?'Entrada':'Salida'} registrada · ${it.descripcion} ${talla}`);
+    renderEx();if(document.getElementById('mv').classList.contains('on'))renderMv();if(document.getElementById('pa').classList.contains('on'))renderPa();
+  }catch(e){console.error(e);err.textContent='Error al guardar: '+e.message;}
+  btn.disabled=false;btn.textContent='Guardar movimiento';
+}
+
+/* ===== NUEVO ÍTEM ===== */
+function openItem(){['iDesc','iProv','iCat'].forEach(x=>document.getElementById(x).value='');document.getElementById('iTallas').value='ROPA';document.getElementById('iMin').value=10;document.getElementById('iErr').textContent='';renderTallaInputs();document.getElementById('itemModal').classList.add('on');}
+function closeItem(){document.getElementById('itemModal').classList.remove('on');}
+function renderTallaInputs(){const set=document.getElementById('iTallas').value;document.getElementById('iTallaInputs').innerHTML=TALLAS[set].map(t=>`<div class="tbox"><span>${t}</span><input type="number" min="0" value="0" data-t="${t}"></div>`).join('');}
+async function saveItem(){
+  const desc=document.getElementById('iDesc').value.trim().toUpperCase(),prov=document.getElementById('iProv').value.trim().toUpperCase(),cat=document.getElementById('iCat').value.trim().toUpperCase();
+  const err=document.getElementById('iErr');
+  if(!desc||!prov||!cat){err.textContent='Completa descripción, proveedor y categoría.';return;}
+  const set=document.getElementById('iTallas').value;const stock={};let initial=0;
+  document.getElementById('iTallaInputs').querySelectorAll('input').forEach(inp=>{const q=parseInt(inp.value)||0;stock[inp.dataset.t]=q;initial+=q;});
+  const btn=document.getElementById('iSaveBtn');btn.disabled=true;btn.textContent='Creando…';
+  try{
+    const row=await sb('kardex_items',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({descripcion:desc,proveedor:prov,categoria:cat,tset:set,minimo:parseInt(document.getElementById('iMin').value)||0,stock})});
+    const it=row[0];
+    const movRows=TALLAS[set].filter(t=>stock[t]>0).map(t=>({item_id:it.id,descripcion:desc,tipo:'ENTRADA',talla:t,cant:stock[t],saldo:stock[t],responsable:'ALMACÉN',nota:'STOCK INICIAL'}));
+    if(movRows.length)await sb('kardex_mov',{method:'POST',body:JSON.stringify(movRows)});
+    await loadData();closeItem();toast(`Ítem creado: ${desc} (${initial} und)`);renderEx();
+  }catch(e){console.error(e);err.textContent='Error al crear: '+e.message;}
+  btn.disabled=false;btn.textContent='Crear ítem';
+}
+
+/* ===== ELIMINAR ÍTEM ===== */
+function openDel(id){delId=id;const it=items.find(x=>x.id==id);document.getElementById('delName').textContent=it?it.descripcion:'';document.getElementById('delWord').value='';document.getElementById('delErr').textContent='';document.getElementById('delModal').classList.add('on');}
+function closeDel(){document.getElementById('delModal').classList.remove('on');delId=null;}
+async function confirmDel(){
+  if((document.getElementById('delWord').value||'').trim().toUpperCase()!=='ELIMINAR'){document.getElementById('delErr').textContent='Escribe ELIMINAR para confirmar.';return;}
+  try{
+    await sb('kardex_mov?item_id=eq.'+delId,{method:'DELETE'});
+    await sb('kardex_items?id=eq.'+delId,{method:'DELETE'});
+    await loadData();closeDel();toast('Ítem eliminado');renderEx();if(document.getElementById('pa').classList.contains('on'))renderPa();
+  }catch(e){console.error(e);document.getElementById('delErr').textContent='Error: '+e.message;}
+}
+
+/* ===== REFRESH ===== */
+let refreshing=false;
+async function refreshData(){
+  if(!SB_ON){toast('Sin base de datos','warn');return;}
+  if(refreshing)return;refreshing=true;
+  const btn=document.getElementById('refreshBtn');if(btn)btn.classList.add('spin');
+  try{await loadData();setDb(true,'Base conectada');banner('');renderEx();if(document.getElementById('mv').classList.contains('on'))renderMv();if(document.getElementById('pa').classList.contains('on'))renderPa();toast('Datos actualizados');}
+  catch(e){console.error(e);toast('No se pudo actualizar','warn');}
+  refreshing=false;if(btn)btn.classList.remove('spin');
+}
+async function autoRefresh(){
+  if(!SB_ON||document.hidden||refreshing)return;
+  if(document.querySelector('.modal-ov.on'))return;
+  refreshing=true;
+  try{await loadData();renderEx();if(document.getElementById('mv').classList.contains('on'))renderMv();if(document.getElementById('pa').classList.contains('on'))renderPa();}catch(e){}
+  refreshing=false;
+}
+setInterval(autoRefresh,15000);
+
+/* ===== EXPORT ===== */
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+function fdate(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
+async function exportEx(){
+  if(!window.ExcelJS){toast('Cargando librería… reintenta','warn');return;}
+  if(!items.length){toast('No hay datos para exportar','warn');return;}
+  const allT=['S','M','L','XL','XXL','34','35','36','37','38','39','40','41','42','43','44','45','46','ÚNICA'];
+  const used=allT.filter(t=>items.some(it=>tallasOf(it).includes(t)));
+  const HEAD=['DESCRIPCIÓN','PROVEEDOR','CATEGORÍA',...used,'TOTAL','MÍNIMO','ESTADO'];
+  const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('Existencias',{views:[{state:'frozen',ySplit:5,showGridLines:false}]});
+  const NAVY='FF0B2F7A',SL='FF334155',HF='FFEAF1FF',BAND='FFF6F9FF',LINE='FFE2E8F5';
+  ws.getColumn(1).width=3;[34,22,16,...used.map(()=>7),9,8,11].forEach((w,i)=>ws.getColumn(i+2).width=w);
+  ws.mergeCells('B2:F2');ws.getCell('B2').value='Kardex de Dotación — Existencias';ws.getCell('B2').font={size:18,bold:true,color:{argb:NAVY}};
+  ws.mergeCells('B3:F3');ws.getCell('B3').value=`Genesisvsbl · Generado ${fmt()} · ${items.length} ítems`;ws.getCell('B3').font={size:9,color:{argb:'FF7A8699'}};
+  const HR=5;HEAD.forEach((h,i)=>{const c=ws.getCell(HR,i+2);c.value=h;c.font={size:9,bold:true,color:{argb:SL}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:HF}};c.alignment={horizontal:i>2?'center':'left'};c.border={bottom:{style:'medium',color:{argb:NAVY}}};});
+  items.forEach((it,ri)=>{const r=HR+1+ri;const st=stockOf(it);const vals=[it.descripcion,it.proveedor,it.categoria,...used.map(t=>tallasOf(it).includes(t)?(st[t]||0):''),totalItem(it),it.minimo||0,estado(it)==='ok'?'OK':estado(it)==='bajo'?'BAJO':'AGOTADO'];
+    vals.forEach((v,ci)=>{const c=ws.getCell(r,ci+2);c.value=v;c.font={size:10,bold:(ci===0||ci===HEAD.length-2),color:{argb:ci===0?NAVY:'FF1F2937'}};c.alignment={horizontal:ci>2?'center':'left'};if(ri%2)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:BAND}};c.border={bottom:{style:'hair',color:{argb:LINE}}};});});
+  dl(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`Kardex_Dotacion_Existencias_${fdate()}.xlsx`);
+  toast('Excel de existencias exportado');
+}
+async function exportMv(){
+  if(!window.ExcelJS){toast('Cargando librería… reintenta','warn');return;}
+  if(!movs.length){toast('No hay movimientos para exportar','warn');return;}
+  const HEAD=['FECHA / HORA','TIPO','ÍTEM','TALLA','CANTIDAD','SALDO','RESPONSABLE','NOTA'];
+  const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('Movimientos',{views:[{state:'frozen',ySplit:5,showGridLines:false}]});
+  const NAVY='FF0B2F7A',SL='FF334155',HF='FFEAF1FF',BAND='FFF6F9FF',LINE='FFE2E8F5';
+  ws.getColumn(1).width=3;[22,12,30,9,11,9,20,24].forEach((w,i)=>ws.getColumn(i+2).width=w);
+  ws.mergeCells('B2:F2');ws.getCell('B2').value='Kardex de Dotación — Movimientos';ws.getCell('B2').font={size:18,bold:true,color:{argb:NAVY}};
+  ws.mergeCells('B3:F3');ws.getCell('B3').value=`Genesisvsbl · Generado ${fmt()} · ${movs.length} movimientos`;ws.getCell('B3').font={size:9,color:{argb:'FF7A8699'}};
+  const HR=5;HEAD.forEach((h,i)=>{const c=ws.getCell(HR,i+2);c.value=h;c.font={size:9,bold:true,color:{argb:SL}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:HF}};c.border={bottom:{style:'medium',color:{argb:NAVY}}};});
+  [...movs].reverse().forEach((m,ri)=>{const r=HR+1+ri;[fmt(m.created_at),m.tipo,m.descripcion,m.talla,(m.tipo==='ENTRADA'?'+':'-')+m.cant,m.saldo,m.responsable,m.nota].forEach((v,ci)=>{const c=ws.getCell(r,ci+2);c.value=v;c.font={size:10,bold:(ci===1),color:{argb:ci===1?(m.tipo==='ENTRADA'?'FF0CA30C':'FFE5484D'):'FF1F2937'}};if(ri%2)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:BAND}};c.border={bottom:{style:'hair',color:{argb:LINE}}};});});
+  dl(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`Kardex_Dotacion_Movimientos_${fdate()}.xlsx`);
+  toast('Excel de movimientos exportado');
+}
+
+/* PWA */
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>

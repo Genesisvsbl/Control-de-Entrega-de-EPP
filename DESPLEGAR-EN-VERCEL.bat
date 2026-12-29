@@ -5,7 +5,7 @@ echo ============================================
 echo    Desplegando Control de Entrega de EPP
 echo ============================================
 echo.
-call npx --yes vercel@latest deploy --prod --yes --token vcp_6uUb15iWSRShmkHsKEVgFhpcaodgHzZSodZYGEMrupit7f9tzt3Euu43
+call npx --yes vercel@latest deploy --prod --yes --token TU_TOKEN_DE_VERCEL
 echo.
 echo Si aparece arriba una URL que termina en .vercel.app, el sitio ya esta EN LINEA.
 echo Copiala en tu navegador para verlo.
