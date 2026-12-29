@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Ingreso a Almacenes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232a78d6'/%3E%3Cstop offset='1' stop-color='%231f5fd0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='6' fill='url(%23g)'/%3E%3Cpath d='M4 20V10l8-6 8 6v10M9 20v-6h6v6' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round''/%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1f5fd0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ingreso Almacenes">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+:root{
+  --plane:#f4f6fb; --surface:#ffffff; --surface-2:#f7f9fd;
+  --line:#e4e8f2; --line-strong:#d3d9e8;
+  --ink:#0d1526; --ink2:#54607a; --ink3:#8a93a8;
+  --brand:#1f5fd0; --brand-2:#2a78d6; --brand-ink:#0d366b; --brand-050:#eef4fe; --brand-100:#dbe8fc;
+  --grad:linear-gradient(135deg,#2a78d6,#1f5fd0);
+  --grad-soft:linear-gradient(135deg,rgba(42,120,214,.14),rgba(31,95,208,.08));
+  --glass-hi:rgba(255,255,255,.9);
+  --card:#ffffff; --card2:#f7f9fd; --stroke:#e4e8f2; --stroke2:#eef1f7;
+  --a1:#1f5fd0; --a2:#2a78d6; --a3:#1f5fd0;
+  --s1:#2a78d6;--s2:#1baf7a;--s3:#eda100;--s4:#e87ba4;--s5:#4a3aa7;--s6:#eb6834;
+  --good:#0ca30c; --warn:#e0920a; --danger:#e5484d;
+  --shadow:0 1px 2px rgba(13,21,38,.04),0 10px 34px rgba(13,21,38,.07);
+  --radius:16px;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);color:var(--ink);background:var(--plane);-webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit}
+::selection{background:rgba(42,120,214,.18)}
+
+/* fondo geométrico suave */
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+  radial-gradient(1100px 620px at 12% -10%,rgba(42,120,214,.10),transparent 60%),
+  radial-gradient(900px 620px at 100% 0%,rgba(27,175,122,.06),transparent 55%),
+  linear-gradient(180deg,#f7f9fd,#eef2f9)}
+.aurora i{display:none}
+.grid-ov{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.6;
+  background-image:linear-gradient(var(--stroke) 1px,transparent 1px),linear-gradient(90deg,var(--stroke) 1px,transparent 1px);
+  background-size:54px 54px;mask-image:radial-gradient(ellipse 85% 65% at 60% -5%,#000,transparent 72%)}
+
+/* topbar */
+.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.82);backdrop-filter:blur(16px) saturate(1.2);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1240px;margin:0 auto;padding:0 22px;height:60px;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:13px;min-width:0}
+.logo{width:40px;height:40px;border-radius:11px;background:var(--grad);display:grid;place-items:center;flex-shrink:0;position:relative;box-shadow:0 5px 16px rgba(31,95,208,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.logo::after{display:none}
+.logo svg{width:22px;height:22px}
+.brand-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand-txt b{font-size:14.5px;letter-spacing:-.2px;white-space:nowrap}
+.brand-txt span{font-size:10.5px;color:var(--ink3);letter-spacing:.16em;text-transform:uppercase;font-weight:700}
+.nav{display:flex;gap:4px;margin-left:10px;background:var(--surface-2);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.nav button{padding:9px 17px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--ink2);display:flex;align-items:center;gap:7px;transition:.18s}
+.nav button svg{width:15px;height:15px}
+.nav button.active{background:#fff;color:var(--brand);box-shadow:var(--shadow)}
+.spacer{flex:1}
+.icon-btn{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:var(--ink2);border:1px solid var(--line);background:#fff;transition:.18s}
+.icon-btn:hover{color:var(--brand);border-color:var(--brand-100)}
+.icon-btn svg{width:18px;height:18px}
+.icon-btn.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.icon-btn.install-cta{display:inline-flex;align-items:center;justify-content:center;width:auto;height:40px;padding:0 16px;gap:8px;color:#fff;background:var(--grad);border-color:transparent;box-shadow:0 6px 16px rgba(31,95,208,.35);font-weight:800;font-size:13px}
+.icon-btn.install-cta svg{width:16px;height:16px;flex-shrink:0}
+.icon-btn.install-cta:hover{color:#fff;transform:translateY(-1px);box-shadow:0 10px 22px rgba(31,95,208,.45)}
+.icon-btn.install-cta span{white-space:nowrap;line-height:1}
+@media(max-width:820px){.icon-btn.install-cta span{display:none}.icon-btn.install-cta{width:40px;padding:0}}
+
+.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:22px 22px 70px}
+.view{display:none}
+.view.on{display:block}
+.view.on>*{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+.view.on>*:nth-child(2){animation-delay:.05s}
+.view.on>*:nth-child(3){animation-delay:.1s}
+.view.on>*:nth-child(4){animation-delay:.15s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+.page-head{margin-bottom:18px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--brand)}
+.eyebrow::before{content:"";width:22px;height:2px;border-radius:2px;background:var(--brand)}
+.eyebrow .dotlive{width:7px;height:7px;border-radius:50%;background:var(--s2);box-shadow:0 0 0 4px rgba(27,175,122,.16)}
+.page-head h1{font-size:25px;letter-spacing:-.8px;margin-top:7px;font-weight:800;line-height:1.1;color:var(--ink)}
+.page-head h1 .hl{color:var(--brand)}
+.page-head p{color:var(--ink2);font-size:13.5px;margin-top:6px;max-width:640px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);position:relative;overflow:hidden}
+.card-pad{padding:20px 22px}
+.card-head{display:flex;align-items:center;gap:12px;padding:15px 22px;border-bottom:1px solid var(--line)}
+.card-head .k{width:36px;height:36px;border-radius:10px;background:var(--brand-050);color:var(--brand);display:grid;place-items:center}
+.card-head .k svg{width:18px;height:18px}
+.card-head h2{font-size:16px;font-weight:800;letter-spacing:-.2px}
+.card-head small{display:block;color:var(--ink3);font-size:12px;font-weight:500}
+
+.grid-form{display:grid;grid-template-columns:1.4fr .8fr;gap:18px;align-items:start}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+label{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2);text-transform:uppercase;display:flex;align-items:center;gap:6px}
+label .req{color:var(--s6)}
+.control{position:relative}
+.control .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--ink3);pointer-events:none}
+.control .ic svg{width:16px;height:16px;display:block}
+input,select{width:100%;padding:10px 14px 10px 38px;font-size:13.5px;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);border-radius:10px;transition:.16s;outline:none;font-weight:500}
+input::placeholder{color:var(--ink3);text-transform:none;letter-spacing:0;font-weight:400}
+input:focus,select:focus{border-color:var(--brand-2);background:#fff;box-shadow:0 0 0 4px var(--brand-050)}
+select{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a93a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
+.up{text-transform:uppercase}
+input[readonly]{cursor:not-allowed;background:var(--brand-050);border-color:var(--brand-100);color:var(--brand-ink);font-weight:700;letter-spacing:.02em}
+input[readonly]:focus{box-shadow:none}
+.lock-tag{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--brand);text-transform:uppercase}
+.lock-tag svg{width:12px;height:12px}
+.hint{font-size:11px;color:var(--ink3);text-transform:none;font-weight:500}
+
+.subhead{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line-strong);flex-wrap:wrap}
+.sh-left{display:flex;align-items:center;gap:12px}
+.sh-k{width:36px;height:36px;border-radius:10px;background:rgba(27,175,122,.12);color:var(--s2);display:grid;place-items:center}
+.sh-k svg{width:18px;height:18px}
+.subhead h3{font-size:15px;font-weight:800}
+.subhead small{display:block;color:var(--ink3);font-size:12px;font-weight:500}
+.btn-add{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;color:var(--brand);background:var(--brand-050);border:1.5px solid var(--brand-100);transition:.16s}
+.btn-add:hover{background:var(--brand);color:#fff;border-color:var(--brand);transform:translateY(-1px);box-shadow:0 6px 16px rgba(31,95,208,.3)}
+.btn-add svg{width:16px;height:16px}
+.epp-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.epp-item{display:grid;grid-template-columns:32px 150px 1fr 88px 38px;align-items:end;gap:11px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);animation:rise .3s ease}
+.epp-item .num{width:30px;height:30px;border-radius:8px;background:var(--grad);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;margin-bottom:2px}
+.epp-item .mini{display:flex;flex-direction:column;gap:6px}
+.epp-item .mini label{font-size:10px}
+.epp-item input{padding:10px 12px;font-size:13.5px}
+.epp-item .del{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:var(--ink3);border:1.5px solid var(--line);background:#fff;transition:.15s}
+.epp-item .del:hover{color:#fff;background:var(--s6);border-color:var(--s6)}
+.epp-item .del svg{width:16px;height:16px}
+.epp-item.single .del{opacity:.35;pointer-events:none}
+
+.edit-banner{display:none;align-items:center;gap:11px;padding:12px 16px;margin-bottom:22px;border-radius:11px;background:rgba(224,146,10,.1);border:1.5px solid rgba(224,146,10,.3);color:#8a5b00;font-size:13.5px;font-weight:700}
+.edit-banner.on{display:flex}
+.eb-ico{width:28px;height:28px;border-radius:8px;background:var(--s3);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.eb-ico svg{width:15px;height:15px}
+.eb-cancel{margin-left:auto;padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:700;color:var(--ink2);background:#fff;border:1.5px solid var(--line)}
+.eb-cancel:hover{color:var(--ink)}
+
+.form-foot{display:flex;align-items:center;gap:12px;padding:15px 22px;border-top:1px solid var(--line);background:var(--surface-2);flex-wrap:wrap}
+.btn{padding:11px 20px;border-radius:10px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:9px;transition:.18s;letter-spacing:.01em}
+.btn svg{width:17px;height:17px}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:0 6px 18px rgba(31,95,208,.32)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(31,95,208,.4)}
+.btn-ghost{color:var(--ink2);border:1.5px solid var(--line);background:#fff}
+.btn-ghost:hover{color:var(--ink);border-color:var(--line-strong)}
+.foot-note{margin-left:auto;font-size:12px;color:var(--ink3);display:flex;align-items:center;gap:7px}
+.foot-note b{color:var(--brand);font-weight:800}
+
+.side{display:flex;flex-direction:column;gap:18px;position:sticky;top:76px}
+.mini-stat{padding:20px 22px;border-radius:var(--radius);background:var(--grad);color:#fff;position:relative;overflow:hidden;box-shadow:0 12px 30px rgba(31,95,208,.32)}
+.mini-stat::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.1)}
+.mini-stat .lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.9;font-weight:600;position:relative}
+.mini-stat .val{font-size:40px;font-weight:800;letter-spacing:-1.4px;margin-top:5px;line-height:1;position:relative;font-variant-numeric:tabular-nums}
+.mini-stat .sub{font-size:12.5px;opacity:.92;margin-top:6px;position:relative}
+.recent h3{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);padding:0 2px 12px;font-weight:800}
+.recent-list{display:flex;flex-direction:column;gap:9px;max-height:350px;overflow:auto}
+.rec{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);transition:.15s}
+.rec:hover{border-color:var(--brand-100);background:#fff}
+.rec .dot{width:9px;height:9px;border-radius:50%;background:var(--s2);flex-shrink:0;box-shadow:0 0 0 3px rgba(27,175,122,.18)}
+.rec .body{min-width:0;flex:1}
+.rec .t{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .m{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .q{font-size:12px;font-weight:800;color:var(--brand);background:var(--brand-050);padding:3px 9px;border-radius:7px;flex-shrink:0}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:22px}
+.kpi{padding:22px;position:relative}
+.kpi .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.kpi .ico{width:40px;height:40px;border-radius:11px;display:grid;place-items:center}
+.kpi .ico svg{width:20px;height:20px}
+.kpi .lab{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+.kpi .val{font-size:38px;font-weight:800;letter-spacing:-1.4px;line-height:1;font-variant-numeric:tabular-nums;color:var(--brand-ink)}
+.kpi .foot{font-size:12px;color:var(--ink3);margin-top:10px;display:flex;align-items:center;gap:6px}
+.kpi .chip{font-size:11px;font-weight:800;color:var(--good);background:rgba(12,163,12,.1);padding:2px 8px;border-radius:20px}
+.kpi.k1 .ico{background:var(--brand-050);color:var(--brand)}
+.kpi.k2 .ico{background:rgba(27,175,122,.12);color:var(--s2)}
+.kpi.k3 .ico{background:rgba(237,161,0,.14);color:#b57b00}
+.kpi.k4 .ico{background:rgba(232,123,164,.14);color:#c14d7e}
+.kpi::after{content:"";position:absolute;left:22px;right:22px;bottom:0;height:2px;border-radius:2px;background:var(--grad);opacity:.4}
+
+.charts{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-bottom:22px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 4px}
+.panel-head h3{font-size:15.5px;font-weight:800;letter-spacing:-.2px}
+.panel-head p{font-size:12.5px;color:var(--ink3);margin-top:2px}
+.panel-body{padding:18px 24px 26px}
+.bars{display:flex;flex-direction:column;gap:16px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 52px;align-items:center;gap:14px}
+.bar-row .nm{font-size:12.5px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:.02em}
+.track{height:12px;background:var(--surface-2);border-radius:6px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.fill{height:100%;border-radius:6px;width:0;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.bar-row .vv{font-size:13px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.donut-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:center}
+.donut{position:relative;width:186px;height:186px;flex-shrink:0}
+.donut svg{transform:rotate(-90deg)}
+.donut .center{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.donut .center b{font-size:34px;font-weight:800;letter-spacing:-1px;display:block;line-height:1;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.donut .center small{font-size:10.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.1em;font-weight:800}
+.donut-legend{display:flex;flex-direction:column;gap:11px;min-width:150px}
+.dl{display:flex;align-items:center;gap:10px;font-size:13px}
+.dl i{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+.dl .dn{font-weight:700;color:var(--ink);text-transform:uppercase;font-size:12px;letter-spacing:.02em;flex:1}
+.dl .dv{font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums}
+
+.tbl-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:12px}
+.tbl-head h3{font-size:15.5px;font-weight:800}
+.th-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn-export{display:inline-flex;align-items:center;gap:8px;padding:10px 17px;border-radius:11px;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(135deg,#00e676 0%,#00e5c0 55%,#00d0ff 100%);border:none;transition:.18s;white-space:nowrap;box-shadow:0 8px 22px rgba(0,200,130,.4),inset 0 1px 0 rgba(255,255,255,.35);text-shadow:0 1px 2px rgba(0,60,40,.2)}
+.btn-export:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 14px 32px rgba(0,200,130,.55);filter:saturate(1.12) brightness(1.04)}
+.btn-export svg{width:16px;height:16px}
+.search{position:relative;min-width:240px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink3)}
+.search input{padding:9px 12px 9px 34px;font-size:13px}
+.tbl-scroll{overflow:auto;max-height:530px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;background:var(--surface-2);text-align:left;padding:12px 16px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
+tbody td{padding:13px 16px;border-bottom:1px solid var(--line);color:var(--ink2);white-space:nowrap;font-weight:500}
+tbody tr{transition:.12s}
+tbody tr:hover{background:var(--brand-050)}
+tbody tr.isnew{animation:flashrow 2.4s ease}
+@keyframes flashrow{0%,18%{background:rgba(27,175,122,.16)}100%{background:transparent}}
+td .code{font-family:ui-monospace,monospace;font-size:12px;color:var(--brand);font-weight:800}
+td .name{color:var(--ink);font-weight:800}
+.badge{display:inline-flex;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:.02em}
+.badge.env{background:var(--brand-050);color:var(--brand)}
+.badge.ela{background:rgba(27,175,122,.12);color:#128a5f}
+.badge.otr{background:rgba(74,58,167,.1);color:var(--s5)}
+.cell-date{font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink)}
+.row-act{display:flex;gap:7px;justify-content:flex-end}
+.act{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--ink3);border:1.5px solid var(--line);background:#fff;transition:.14s}
+.act svg{width:15px;height:15px}
+.act.edit:hover{color:var(--brand);border-color:var(--brand-100);background:var(--brand-050)}
+.act.del:hover{color:#fff;background:var(--s6);border-color:var(--s6)}
+
+.mini-empty{text-align:center;padding:24px 12px;color:var(--ink3);font-size:12.5px;font-weight:600;line-height:1.7}
+.empty{text-align:center;padding:60px 20px;color:var(--ink3)}
+.empty svg{width:44px;height:44px;margin-bottom:14px;opacity:.5}
+
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(160%);z-index:80;background:#0d1526;color:#fff;padding:14px 22px;border-radius:12px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);font-size:14px;font-weight:600;transition:.4s cubic-bezier(.2,.9,.2,1)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast .tk{width:30px;height:30px;border-radius:8px;background:var(--good);display:grid;place-items:center;flex-shrink:0}
+.toast .tk svg{width:17px;height:17px;color:#fff}
+.toast-act{margin-left:6px;padding:8px 15px;border-radius:9px;font-size:13px;font-weight:800;color:#fff;background:var(--brand);letter-spacing:.02em}
+
+.modal-ov{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(13,21,38,.42);backdrop-filter:blur(5px)}
+.modal-ov.on{display:flex;animation:fade .2s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{width:100%;max-width:410px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:0 30px 70px rgba(13,21,38,.28);text-align:center;animation:rise .3s ease;position:relative}
+.modal-ico{width:56px;height:56px;border-radius:16px;margin:0 auto 16px;display:grid;place-items:center;background:var(--brand-050);color:var(--brand)}
+.modal-ico.danger{background:rgba(229,72,77,.12);color:var(--danger)}
+.modal-ico svg{width:26px;height:26px}
+.modal h3{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.modal p{font-size:13.5px;color:var(--ink2);margin-top:9px;line-height:1.55}
+.modal p b{color:var(--ink);letter-spacing:.04em}
+.modal label{display:block;text-align:left;margin:16px 0 7px}
+.modal input{padding-left:40px}
+.modal input.plain{padding-left:16px;text-align:center;letter-spacing:.12em;font-weight:800}
+.modal-err{min-height:18px;color:var(--danger);font-size:12.5px;font-weight:700;margin-top:11px;text-align:left}
+.modal-actions{display:flex;gap:11px;margin-top:20px}
+.modal-actions button{flex:1;justify-content:center;padding:13px;border-radius:12px;font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:8px;transition:.18s}
+.modal-actions .m-cancel{color:var(--ink2);border:1.5px solid var(--line);background:#fff}
+.modal-actions .m-cancel:hover{color:var(--ink)}
+.modal-actions .m-ok{background:var(--grad);color:#fff;box-shadow:0 8px 20px rgba(31,95,208,.35)}
+.modal-actions .m-danger{background:linear-gradient(135deg,#f0686a,#e5484d);color:#fff;box-shadow:0 8px 20px rgba(229,72,77,.35)}
+.modal-actions .m-ok:hover,.modal-actions .m-danger:hover{transform:translateY(-2px)}
+.modal.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+
+@media(max-width:1000px){
+  .grid-form{grid-template-columns:1fr}
+  .side{position:static}
+  .charts{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr 1fr}
+  .nav button span{display:none}
+}
+@media(max-width:640px){
+  .fields{grid-template-columns:1fr}
+  .epp-item{grid-template-columns:1fr 1fr}
+  .epp-item .num{grid-column:1/-1}
+  .epp-item .mini.desc{grid-column:1/-1}
+  .epp-item .del{grid-column:2;justify-self:end}
+  .bar-row{grid-template-columns:100px 1fr 42px}
+  .page-head h1{font-size:22px}
+  .page-head p{font-size:13px}
+  .brand-txt span{display:none}
+  .brand-txt b{font-size:13px;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .topbar-in{gap:10px;padding:0 14px}
+  .nav{margin-left:2px;padding:4px}
+  .nav button{padding:8px 12px}
+  .wrap{padding:16px 14px 56px}
+  .card-pad{padding:16px}
+  .card-head{padding:14px 16px}
+  .form-foot{padding:14px 16px}
+  .tbl-head{padding:16px}
+}
+@media(max-width:400px){
+  .kpis{grid-template-columns:1fr}
+  .brand-txt{display:none}
+  .mini-stat .val{font-size:34px}
+}
+
+</style>
+</head>
+<body>
+<div class="aurora"><i></i></div>
+<div class="grid-ov"></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-5h6v5M9 12h.01M15 12h.01"/></svg></div>
+      <div class="brand-txt"><b>Control de Ingreso a Almacenes</b><span>Logística Almacén</span></div>
+    </div>
+    <nav class="nav">
+      <button id="navReg" class="active" onclick="show('reg')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Registro</span></button>
+      <button id="navDash" onclick="show('dash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg><span>Panel</span></button>
+    </nav>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="refreshBtn" onclick="refreshData()" title="Actualizar datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+    <button class="icon-btn install-cta" id="installBtn" onclick="installApp()" title="Instalar / descargar app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg><span>Instalar</span></button>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- REGISTRO -->
+<section id="reg" class="view on">
+  <div class="page-head">
+    <div class="eyebrow"><span class="dotlive"></span> Nuevo ingreso</div>
+    <h1>Registrar <span class="hl">ingreso a almacén</span></h1>
+    <p>Registra el ingreso de personal a los almacenes. La fecha y hora se toman automáticamente y los datos se guardan en la nube.</p>
+  </div>
+
+  <div class="grid-form">
+    <div class="card">
+      <div class="card-head">
+        <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg></div>
+        <div><h2>Datos del ingreso<small>Nombres en mayúscula · Fecha y hora automáticas</small></h2></div>
+      </div>
+      <form id="form" class="card-pad" autocomplete="off">
+        <div class="edit-banner" id="editBanner">
+          <span class="eb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+          <span>Editando un ingreso existente</span>
+          <button type="button" class="eb-cancel" onclick="cancelEdit()">Cancelar</button>
+        </div>
+        <div class="fields">
+          <div class="field">
+            <label>Fecha de ingreso</label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+              <input id="fFecha" type="text" readonly>
+              <span class="lock-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Bloqueada</span>
+            </div>
+            <span class="hint">Fecha de hoy automática.</span>
+          </div>
+          <div class="field">
+            <label>Hora de ingreso <span class="req">*</span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+              <input id="fHora" type="text" placeholder="08:30" required>
+            </div>
+            <span class="hint">Se pone la hora actual; puedes ajustarla.</span>
+          </div>
+          <div class="field">
+            <label>Almacén / Bodega <span class="req">*</span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M4 21V10l8-6 8 6v11M9 21v-6h6v6M8 10h.01M16 10h.01"/></svg></span>
+              <select id="fBodega" required>
+                <option value="ALMACÉN DE REPUESTOS" selected>ALMACÉN DE REPUESTOS</option>
+                <option value="__otra">➕  AGREGAR OTRA BODEGA…</option>
+              </select>
+            </div>
+            <input id="fBodegaOtra" class="up" type="text" placeholder="ESCRIBA LA NUEVA BODEGA" style="display:none;padding-left:14px">
+          </div>
+          <div class="field">
+            <label>Cédula <span class="req">*</span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 15h4M15 15h2M7 9h.01"/><circle cx="8" cy="11" r="1.6"/></svg></span>
+              <input id="fCedula" type="text" inputmode="numeric" placeholder="1001821105" required>
+            </div>
+          </div>
+          <div class="field full">
+            <label>Nombre y apellido <span class="req">*</span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+              <input id="fNombre" class="up" type="text" placeholder="JUAN DAVID CAYÓN" required>
+            </div>
+          </div>
+          <div class="field">
+            <label>Empresa <span class="req">*</span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M17 21V9h2a2 2 0 0 1 2 2v10M9 7h.01M9 11h.01M9 15h.01"/></svg></span>
+              <input id="fEmpresa" class="up" type="text" placeholder="NOMBRE DE LA EMPRESA" required>
+            </div>
+          </div>
+          <div class="field">
+            <label>Motivo del ingreso <span class="req">*</span></label>
+            <div class="control">
+              <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M4 20V6a2 2 0 0 1 2-2h6l2 2h4M4 12h9"/></svg></span>
+              <input id="fMotivo" class="up" type="text" placeholder="MANTENIMIENTO, ENTREGA, RETIRO…" required>
+            </div>
+          </div>
+        </div>
+      </form>
+      <div class="form-foot">
+        <button class="btn btn-primary" id="btnSubmit" onclick="submitForm()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Registrar ingreso</button>
+        <button class="btn btn-ghost" onclick="clearForm()">Limpiar</button>
+        <span class="foot-note">Actualiza el panel <b id="footCount">0</b> ingresos</span>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="mini-stat">
+        <div class="lab">Ingresos registrados</div>
+        <div class="val" id="msTotal">0</div>
+        <div class="sub" id="msUnits">0 personas registradas</div>
+      </div>
+      <div class="recent card card-pad">
+        <h3>Últimos ingresos</h3>
+        <div class="recent-list" id="recentList"></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- PANEL -->
+<section id="dash" class="view">
+  <div class="page-head">
+    <div class="eyebrow"><span class="dotlive"></span> Panel · Tiempo real</div>
+    <h1>Indicadores de <span class="hl">ingresos a almacenes</span></h1>
+    <p>Resumen de los ingresos de personal. Cada nuevo registro actualiza automáticamente los indicadores y gráficos.</p>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi card k1">
+      <div class="top"><span class="lab">Ingresos</span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></span></div>
+      <div class="val" id="kIngresos">0</div>
+      <div class="foot"><span class="chip" id="kIngresosToday">+0 hoy</span> registros totales</div>
+    </div>
+    <div class="kpi card k2">
+      <div class="top"><span class="lab">Personas</span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span></div>
+      <div class="val" id="kPersonas">0</div>
+      <div class="foot">personas distintas</div>
+    </div>
+    <div class="kpi card k3">
+      <div class="top"><span class="lab">Empresas</span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M17 21V9h2a2 2 0 0 1 2 2v10"/></svg></span></div>
+      <div class="val" id="kEmpresas">0</div>
+      <div class="foot">empresas registradas</div>
+    </div>
+    <div class="kpi card k4">
+      <div class="top"><span class="lab">Bodegas</span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M4 21V10l8-6 8 6v11M9 21v-6h6v6"/></svg></span></div>
+      <div class="val" id="kBodegas">0</div>
+      <div class="foot">bodegas con ingresos</div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="card">
+      <div class="panel-head"><div><h3>Ingresos por bodega</h3><p>Cantidad de ingresos por almacén</p></div></div>
+      <div class="panel-body"><div class="bars" id="barsBod"></div></div>
+    </div>
+    <div class="card">
+      <div class="panel-head"><div><h3>Distribución</h3><p>Participación por bodega</p></div></div>
+      <div class="panel-body">
+        <div class="donut-wrap">
+          <div class="donut"><svg width="190" height="190" viewBox="0 0 180 180"><g id="donutG"></g></svg><div class="center"><b id="donutTotal">0</b><small>Ingresos</small></div></div>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="card">
+      <div class="panel-head"><div><h3>Ingresos por empresa</h3><p>Empresas con más ingresos</p></div></div>
+      <div class="panel-body"><div class="bars" id="barsEmp"></div></div>
+    </div>
+    <div class="card">
+      <div class="panel-head"><div><h3>Motivos de ingreso</h3><p>Motivos más frecuentes</p></div></div>
+      <div class="panel-body"><div class="bars" id="barsMot"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tbl-head">
+      <h3>Detalle de ingresos</h3>
+      <div class="th-tools">
+        <button class="btn-export" onclick="exportExcel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 15 3 3 3-3M12 12v6"/></svg> Exportar a Excel</button>
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="tblSearch" type="text" placeholder="Buscar por nombre, empresa, bodega…" oninput="renderTable()"></div>
+      </div>
+    </div>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr><th>Fecha</th><th>Hora</th><th>Cédula</th><th>Nombre y apellido</th><th>Empresa</th><th>Motivo</th><th>Bodega</th><th style="text-align:right">Acciones</th></tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<!-- Modal eliminar -->
+<div class="modal-ov" id="delModal">
+  <div class="modal">
+    <div class="modal-ico danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg></div>
+    <h3>Eliminar ingreso</h3>
+    <p>Esta acción elimina el registro de la base de datos. Para confirmar, escribe la palabra <b>ELIMINAR</b>.</p>
+    <input id="delWord" class="plain" type="text" placeholder="ELIMINAR" autocomplete="off" onkeydown="if(event.key==='Enter')confirmDelete()">
+    <div class="modal-err" id="delErr"></div>
+    <div class="modal-actions">
+      <button class="m-cancel" onclick="closeDel()">Cancelar</button>
+      <button class="m-danger" onclick="confirmDelete()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg> Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <div class="tk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+  <span id="toastMsg">Ingreso registrado</span>
+  <button id="toastAct" class="toast-act" style="display:none"></button>
+</div>
+
+<script>/* ---------- estado ---------- */
+const PALETTE=['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)'];
+const MESES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+const pad=n=>String(n).padStart(2,'0');
+function hoyStr(){const d=new Date();return `${pad(d.getDate())} ${MESES[d.getMonth()]} ${d.getFullYear()}`;}
+function horaStr(){const d=new Date();return `${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+const TODAY=hoyStr();
+
+let data=[];
+let newCount=0;
+let idSeq=0;
+let editId=null;
+
+/* ---------- Supabase (base de datos) ---------- */
+const SB_URL='https://ggacycayvjatfotyiekq.supabase.co';
+const SB_KEY='sb_publishable_AiKHo3feb3AWID39bbaIng_52PmbNoC';
+const SB_ON=!!(SB_URL&&SB_KEY);
+const sbH={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+const toRow=r=>({fecha:r.f,hora:r.hora,cedula:r.ced,nombre:r.n,empresa:r.emp,motivo:r.mot,bodega:r.bod});
+const fromRow=x=>({id:x.id,f:x.fecha,hora:x.hora,ced:x.cedula,n:x.nombre,emp:x.empresa,mot:x.motivo,bod:x.bodega});
+async function sbSelect(){const r=await fetch(`${SB_URL}/rest/v1/ingresos?select=*&order=id.desc`,{headers:sbH});if(!r.ok)throw new Error('SELECT '+r.status);return (await r.json()).map(fromRow);}
+async function sbInsert(recs){const r=await fetch(`${SB_URL}/rest/v1/ingresos`,{method:'POST',headers:{...sbH,'Prefer':'return=representation'},body:JSON.stringify(recs.map(toRow))});if(!r.ok)throw new Error('INSERT '+r.status+' '+await r.text());return (await r.json()).map(fromRow);}
+async function sbUpdate(id,rec){const r=await fetch(`${SB_URL}/rest/v1/ingresos?id=eq.${id}`,{method:'PATCH',headers:{...sbH,'Prefer':'return=representation'},body:JSON.stringify(toRow(rec))});if(!r.ok)throw new Error('UPDATE '+r.status);return (await r.json()).map(fromRow)[0];}
+async function sbDelete(id){const r=await fetch(`${SB_URL}/rest/v1/ingresos?id=eq.${id}`,{method:'DELETE',headers:sbH});if(!r.ok)throw new Error('DELETE '+r.status);}
+async function sbLoad(){
+  if(!SB_ON)return;
+  try{
+    data=await sbSelect();
+    renderSide();if(document.getElementById('dash').classList.contains('on'))renderDash();
+    if(data.length)toast(`Base conectada · ${data.length} ingresos`);
+  }catch(e){console.error(e);toast('No se pudo conectar a la base de datos','warn');}
+}
+let refreshing=false;
+async function refreshData(){
+  if(!SB_ON){toast('Sin base de datos','warn');return;}
+  if(refreshing)return;
+  refreshing=true;
+  const btn=document.getElementById('refreshBtn');if(btn)btn.classList.add('spin');
+  try{
+    data=await sbSelect();
+    renderSide();if(document.getElementById('dash').classList.contains('on'))renderDash();
+    toast('Datos actualizados');
+  }catch(e){console.error(e);toast('No se pudo actualizar','warn');}
+  refreshing=false;if(btn)btn.classList.remove('spin');
+}
+async function autoRefresh(){
+  if(!SB_ON||document.hidden||refreshing||editId!==null)return;
+  refreshing=true;
+  try{data=await sbSelect();renderSide();if(document.getElementById('dash').classList.contains('on'))renderDash();}catch(e){}
+  refreshing=false;
+}
+setInterval(autoRefresh,15000);
+
+/* ---------- navegación / tema ---------- */
+function show(v){
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('on'));
+  document.getElementById(v).classList.add('on');
+  document.getElementById('navReg').classList.toggle('active',v==='reg');
+  document.getElementById('navDash').classList.toggle('active',v==='dash');
+  if(v==='dash')renderDash();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---------- instalar app (PWA) ---------- */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBtn').style.display='';});
+async function installApp(){
+  if(!deferredPrompt){toast('Abre el menú del navegador → "Instalar app"','warn');return;}
+  deferredPrompt.prompt();const {outcome}=await deferredPrompt.userChoice;
+  deferredPrompt=null;document.getElementById('installBtn').style.display='none';
+  if(outcome==='accepted')toast('Instalando la app…');
+}
+window.addEventListener('appinstalled',()=>{document.getElementById('installBtn').style.display='none';toast('App instalada 🎉');});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{});});}
+
+/* ---------- formulario ---------- */
+document.getElementById('fFecha').value=TODAY;
+document.getElementById('fHora').value=horaStr();
+document.addEventListener('input',e=>{
+  if(e.target.classList&&e.target.classList.contains('up')){
+    const el=e.target,p=el.selectionStart;el.value=el.value.toUpperCase();try{el.setSelectionRange(p,p)}catch(x){}
+  }
+});
+document.getElementById('fBodega').addEventListener('change',function(){
+  const o=document.getElementById('fBodegaOtra');
+  if(this.value==='__otra'){o.style.display='block';o.focus();}else{o.style.display='none';}
+});
+
+function clearForm(){
+  ['fCedula','fNombre','fEmpresa','fMotivo','fBodegaOtra'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('fBodega').value='ALMACÉN DE REPUESTOS';
+  document.getElementById('fBodegaOtra').style.display='none';
+  document.getElementById('fHora').value=horaStr();
+}
+async function submitForm(){
+  const b0=document.getElementById('fBodega').value;
+  const bod=b0==='__otra'?document.getElementById('fBodegaOtra').value.trim().toUpperCase():b0;
+  const rec={
+    f:TODAY,
+    hora:document.getElementById('fHora').value.trim(),
+    ced:document.getElementById('fCedula').value.trim(),
+    n:document.getElementById('fNombre').value.trim().toUpperCase(),
+    emp:document.getElementById('fEmpresa').value.trim().toUpperCase(),
+    mot:document.getElementById('fMotivo').value.trim().toUpperCase(),
+    bod:bod
+  };
+  if(!rec.hora||!rec.ced||!rec.n||!rec.emp||!rec.mot||!bod){
+    toast('Complete todos los campos del ingreso','warn');return;
+  }
+  const btn=document.getElementById('btnSubmit');
+  if(editId!==null){
+    const cur=data.find(r=>r.id===editId);if(!cur){cancelEdit();return;}
+    const updated={...cur,...rec};
+    if(SB_ON){btn.disabled=true;try{const saved=await sbUpdate(editId,updated);Object.assign(cur,saved);}catch(e){console.error(e);toast('No se pudo guardar el cambio','warn');btn.disabled=false;return;}btn.disabled=false;}
+    else{Object.assign(cur,updated);}
+    editId=null;cancelEdit(true);
+    renderSide();if(document.getElementById('dash').classList.contains('on'))renderDash();
+    toast('Ingreso actualizado · Guardado');return;
+  }
+  if(SB_ON){
+    btn.disabled=true;
+    try{const [saved]=await sbInsert([rec]);saved._new=true;data.unshift(saved);}
+    catch(e){console.error(e);toast('No se pudo guardar en la base de datos','warn');btn.disabled=false;return;}
+    btn.disabled=false;
+  }else{data.unshift({id:++idSeq,...rec,_new:true});}
+  newCount++;
+  clearForm();
+  renderSide();
+  toast('Ingreso registrado en la base');
+}
+
+/* ---------- editar / eliminar ---------- */
+function editRec(id){
+  const r=data.find(x=>x.id===id);if(!r)return;
+  editId=id;
+  document.getElementById('fHora').value=r.hora;
+  document.getElementById('fCedula').value=r.ced;
+  document.getElementById('fNombre').value=r.n;
+  document.getElementById('fEmpresa').value=r.emp;
+  document.getElementById('fMotivo').value=r.mot;
+  const sel=document.getElementById('fBodega'),oth=document.getElementById('fBodegaOtra');
+  const known=[...sel.options].some(o=>o.value===r.bod);
+  if(known){sel.value=r.bod;oth.style.display='none';oth.value='';}
+  else{sel.value='__otra';oth.style.display='block';oth.value=r.bod;}
+  document.getElementById('editBanner').classList.add('on');
+  document.getElementById('btnSubmit').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg> Guardar cambios';
+  show('reg');
+}
+function cancelEdit(keepReg){
+  editId=null;
+  document.getElementById('editBanner').classList.remove('on');
+  document.getElementById('btnSubmit').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Registrar ingreso';
+  clearForm();
+}
+let pendingDel=null;
+function askDelete(id){
+  pendingDel=id;
+  document.getElementById('delWord').value='';document.getElementById('delErr').textContent='';
+  document.getElementById('delModal').classList.add('on');
+  setTimeout(()=>document.getElementById('delWord').focus(),60);
+}
+function closeDel(){document.getElementById('delModal').classList.remove('on');pendingDel=null;}
+function confirmDelete(){
+  const w=document.getElementById('delWord').value.trim().toUpperCase();
+  if(w!=='ELIMINAR'){
+    document.getElementById('delErr').textContent='Escribe la palabra ELIMINAR para confirmar.';
+    const m=document.getElementById('delModal').querySelector('.modal');
+    m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake');return;
+  }
+  const id=pendingDel;closeDel();delRec(id);
+}
+async function delRec(id){
+  const idx=data.findIndex(x=>x.id===id);if(idx<0)return;
+  const removed=data[idx];
+  if(SB_ON){try{await sbDelete(id);}catch(e){console.error(e);toast('No se pudo eliminar','warn');return;}}
+  data.splice(idx,1);
+  if(editId===id)cancelEdit();
+  renderSide();if(document.getElementById('dash').classList.contains('on'))renderDash();
+  toast('Ingreso eliminado','del','Deshacer',async()=>{
+    if(SB_ON){try{const [re]=await sbInsert([removed]);data.splice(idx,0,re);}catch(e){toast('No se pudo restaurar','warn');return;}}
+    else{data.splice(idx,0,removed);}
+    renderSide();if(document.getElementById('dash').classList.contains('on'))renderDash();
+  });
+}
+
+/* ---------- toast ---------- */
+let tt;
+function toast(msg,type,actLabel,actFn){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.querySelector('.tk').style.background=type==='warn'?'var(--s3)':type==='del'?'var(--s6)':'var(--good)';
+  const ab=document.getElementById('toastAct');
+  if(actLabel){ab.textContent=actLabel;ab.style.display='';ab.onclick=()=>{actFn();t.classList.remove('show');};}
+  else{ab.style.display='none';}
+  t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),actLabel?5000:2600);
+}
+
+/* ---------- side ---------- */
+function renderSide(){
+  document.getElementById('msTotal').textContent=data.length;
+  document.getElementById('msUnits').textContent=new Set(data.map(r=>r.ced)).size+' personas registradas';
+  document.getElementById('footCount').textContent=data.length;
+  const box=document.getElementById('recentList');
+  if(!data.length){box.innerHTML=`<div class="mini-empty">Aún no hay ingresos.<br>Registra el primero arriba.</div>`;return;}
+  box.innerHTML=data.slice(0,6).map(r=>`
+    <div class="rec">
+      <span class="dot"></span>
+      <div class="body"><div class="t">${r.n}</div><div class="m">${r.emp} · ${r.bod}</div></div>
+      <span class="q">${r.hora}</span>
+    </div>`).join('');
+}
+
+/* ---------- conteo animado ---------- */
+function countUp(id,to){
+  const el=document.getElementById(id);if(!el)return;
+  const from=parseInt(String(el.textContent).replace(/\D/g,''))||0;
+  if(from===to){el.textContent=to.toLocaleString('es-CO');return;}
+  const dur=700,t0=performance.now();
+  function step(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=Math.round(from+(to-from)*e).toLocaleString('es-CO');if(p<1)requestAnimationFrame(step);}
+  requestAnimationFrame(step);
+}
+
+/* ---------- dashboard ---------- */
+function groupCount(key){const m={};data.forEach(r=>{const k=r[key]||'—';m[k]=(m[k]||0)+1;});return Object.entries(m).sort((a,b)=>b[1]-a[1]);}
+function renderDash(){
+  countUp('kIngresos',data.length);
+  countUp('kPersonas',new Set(data.map(r=>r.ced)).size);
+  countUp('kEmpresas',new Set(data.map(r=>r.emp)).size);
+  countUp('kBodegas',new Set(data.map(r=>r.bod)).size);
+  document.getElementById('kIngresosToday').textContent='+'+newCount+' hoy';
+  bars('barsBod',groupCount('bod'),8);
+  bars('barsEmp',groupCount('emp'),6);
+  bars('barsMot',groupCount('mot'),6);
+  donut(groupCount('bod'),data.length);
+  renderTable();
+}
+function bars(id,rows,limit){
+  rows=rows.slice(0,limit);const el=document.getElementById(id);
+  if(!rows.length){el.innerHTML=`<div class="mini-empty">Sin datos aún</div>`;return;}
+  const max=Math.max(...rows.map(r=>r[1]),1);
+  el.innerHTML=rows.map((r,i)=>`
+    <div class="bar-row"><span class="nm" title="${r[0]}">${r[0]}</span>
+      <div class="track"><div class="fill" data-w="${(r[1]/max*100)}" style="background:${PALETTE[i%PALETTE.length]}"></div></div>
+      <span class="vv">${r[1]}</span></div>`).join('');
+  requestAnimationFrame(()=>el.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'));
+}
+function donut(rows,total){
+  rows=rows.slice(0,6);const R=70,C=2*Math.PI*R;let off=0;
+  const g=document.getElementById('donutG');document.getElementById('donutTotal').textContent=total;
+  if(!total){g.innerHTML=`<circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="22"/>`;document.getElementById('donutLegend').innerHTML=`<div class="mini-empty">Sin datos aún</div>`;return;}
+  g.innerHTML=`<circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="22"/>`+
+    rows.map((r,i)=>{const frac=r[1]/total,len=frac*C;const seg=`<circle cx="90" cy="90" r="${R}" fill="none" stroke="${PALETTE[i%PALETTE.length]}" stroke-width="22" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" stroke-linecap="butt"/>`;off+=len;return seg;}).join('');
+  document.getElementById('donutLegend').innerHTML=rows.map((r,i)=>`
+    <div class="dl"><i style="background:${PALETTE[i%PALETTE.length]}"></i><span class="dn">${r[0]}</span><span class="dv">${Math.round(r[1]/total*100)}%</span></div>`).join('');
+}
+function badge(b){
+  const k=(b||'').includes('REPUESTO')?'env':((b||'').charCodeAt(0)%2?'ela':'otr');
+  return `<span class="badge ${k}">${b}</span>`;
+}
+function renderTable(){
+  const q=(document.getElementById('tblSearch').value||'').toUpperCase();
+  const rows=data.filter(r=>!q||[r.hora,r.ced,r.n,r.emp,r.mot,r.bod].join(' ').toUpperCase().includes(q));
+  const b=document.getElementById('tblBody');
+  if(!rows.length){b.innerHTML=`<tr><td colspan="8"><div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><br>Sin resultados</div></td></tr>`;return;}
+  b.innerHTML=rows.map(r=>`
+    <tr class="${r._new?'isnew':''}">
+      <td class="cell-date">${r.f}</td>
+      <td style="font-weight:800;color:var(--ink)">${r.hora}</td>
+      <td>${r.ced}</td>
+      <td class="name">${r.n}</td>
+      <td>${r.emp}</td>
+      <td>${r.mot}</td>
+      <td>${badge(r.bod)}</td>
+      <td><div class="row-act">
+        <button class="act edit" title="Editar" onclick="editRec(${r.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+        <button class="act del" title="Eliminar" onclick="askDelete(${r.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg></button>
+      </div></td>
+    </tr>`).join('');
+}
+
+/* ---------- exportar a Excel ---------- */
+function fileDate(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
+function nowStr(){const d=new Date();return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+function dlBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+async function exportExcel(){
+  if(!data.length){toast('No hay ingresos para exportar','warn');return;}
+  const HEAD=['FECHA','HORA','CÉDULA','NOMBRE Y APELLIDO','EMPRESA','MOTIVO DEL INGRESO','BODEGA'];
+  const orden=[...data].slice().reverse();
+  const rows=orden.map(r=>[r.f,r.hora,r.ced,r.n,r.emp,r.mot,r.bod]);
+  const fname=`Control_de_Ingreso_a_Almacenes_${fileDate()}`;
+  const nPer=new Set(data.map(r=>r.ced)).size,nEmp=new Set(data.map(r=>r.emp)).size,nBod=new Set(data.map(r=>r.bod)).size;
+  if(!window.ExcelJS){
+    const esc=v=>{v=String(v==null?'':v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+    dlBlob(new Blob(['﻿'+[HEAD,...rows].map(r=>r.map(esc).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),fname+'.csv');
+    toast(`Exportado a CSV · ${rows.length} ingresos`);return;
+  }
+  const NAVY='FF0B2F7A',SLATE='FF334155',MUTE='FF7A8699',INK='FF1F2937',BLUE='FF1552D6';
+  const HFILL='FFEAF1FF',CARD='FFF3F7FF',BAND='FFF6F9FF',LINE='FFE2E8F5';
+  const wb=new ExcelJS.Workbook();wb.creator='Control de Ingreso a Almacenes';
+  const ws=wb.addWorksheet('Ingresos',{views:[{showGridLines:false,state:'frozen',ySplit:9}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2}}});
+  const widths=[3,15,9,14,26,24,26,20];widths.forEach((w,i)=>ws.getColumn(i+1).width=w);
+  ws.mergeCells('C2:G2');const t=ws.getCell('C2');t.value='Control de Ingreso a Almacenes';t.font={name:'Calibri',size:20,bold:true,color:{argb:NAVY}};
+  ws.mergeCells('C3:H3');ws.getCell('C3').value='Reporte de ingresos de personal a almacenes';ws.getCell('C3').font={name:'Calibri',size:11,color:{argb:SLATE}};
+  ws.mergeCells('C4:H4');ws.getCell('C4').value=`Generado ${nowStr()}   ·   ${rows.length} ingreso(s)`;ws.getCell('C4').font={name:'Calibri',size:9,color:{argb:MUTE}};
+  const cards=[['B','C','Ingresos',rows.length],['D','E','Personas',nPer],['F','F','Empresas',nEmp],['G','H','Bodegas',nBod]];
+  cards.forEach(([c1,c2,lab,val])=>{ws.mergeCells(`${c1}6:${c2}7`);const cell=ws.getCell(`${c1}6`);
+    cell.value={richText:[{text:lab.toUpperCase()+'\n',font:{size:8,bold:true,color:{argb:MUTE}}},{text:String(val),font:{size:18,bold:true,color:{argb:NAVY}}}]};
+    cell.alignment={vertical:'middle',horizontal:'left',wrapText:true,indent:1};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:CARD}};
+    cell.border={top:{style:'thin',color:{argb:LINE}},bottom:{style:'thin',color:{argb:LINE}},left:{style:'thin',color:{argb:LINE}},right:{style:'thin',color:{argb:LINE}}};});
+  const HR=9;
+  HEAD.forEach((h,i)=>{const cell=ws.getCell(HR,i+2);cell.value=h;cell.font={name:'Calibri',size:9,bold:true,color:{argb:SLATE}};
+    cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:HFILL}};cell.alignment={vertical:'middle',horizontal:(i===1||i===2?'center':'left'),indent:(i===1||i===2?0:1)};
+    cell.border={top:{style:'thin',color:{argb:LINE}},bottom:{style:'medium',color:{argb:NAVY}}};});
+  ws.getRow(HR).height=20;
+  rows.forEach((row,ri)=>{const er=HR+1+ri;const band=ri%2===1;
+    row.forEach((val,ci)=>{const cell=ws.getCell(er,ci+2);cell.value=val;
+      let color=INK,bold=false;if(ci===1){color=NAVY;bold=true;}if(ci===6){color=BLUE;bold=true;}
+      cell.font={name:'Calibri',size:10,bold,color:{argb:color}};
+      cell.alignment={vertical:'middle',horizontal:(ci===1||ci===2?'center':'left'),indent:(ci===1||ci===2?0:1),wrapText:(ci===3||ci===4||ci===5)};
+      if(band)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:BAND}};cell.border={bottom:{style:'hair',color:{argb:LINE}}};});
+    ws.getRow(er).height=18;});
+  ws.autoFilter={from:{row:HR,column:2},to:{row:HR,column:1+HEAD.length}};
+  const buf=await wb.xlsx.writeBuffer();
+  dlBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fname+'.xlsx');
+  toast(`Excel exportado · ${rows.length} ingresos`);
+}
+
+renderSide();
+sbLoad();
+</script>
+</body>
+</html>
